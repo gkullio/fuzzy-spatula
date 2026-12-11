@@ -1,0 +1,8 @@
+title: "Ticket 10: Hardening AI Inference Endpoints Against Oversized Prompts & Token Exhaustion"
+estimated_minutes: 10
+business_context: |
+  Persona: AI Engineer. Multi-megabyte prompts and concurrent bursts are causing GPU worker OOMs on llm-pro, and external callers can probe /v1/models/internal. You must harden inference routes at the NGF layer.
+key_learnings:
+  - Enforce ClientSettingsPolicy body size bounds (413) at NGF before payloads hit GPU pods
+  - Apply stricter RateLimitPolicy throttling on expensive llm-pro routes while keeping llm-fast responsive
+  - Block external access (403/404) to internal model telemetry and LoRA paths (/v1/models/internal)

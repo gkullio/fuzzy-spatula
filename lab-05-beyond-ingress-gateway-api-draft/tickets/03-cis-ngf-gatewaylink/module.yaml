@@ -1,0 +1,8 @@
+title: "Ticket 03: Bridging BIG-IP CIS and NGINX Gateway Fabric with GatewayLink"
+estimated_minutes: 9
+business_context: |
+  Persona: Network Engineer. External BIG-IP traffic must transition from the legacy Ingress tier to NGINX Gateway Fabric without creating BIG-IP control-plane pod churn, while preserving real client IPs and accurate readiness probes.
+key_learnings:
+  - Connect BIG-IP CIS to NGF data-plane pods via GatewayLink (ExternalLoadBalancer)
+  - Align NginxProxy readiness probing (/nginx-ready) and client-IP preservation with BIG-IP monitors
+  - Validate end-to-end Host header and true client-IP propagation through CIS and NGF

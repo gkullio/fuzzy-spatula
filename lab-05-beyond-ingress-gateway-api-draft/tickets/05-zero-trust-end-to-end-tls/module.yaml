@@ -1,0 +1,8 @@
+title: "Ticket 05: Enforcing Zero-Trust Ingress Boundaries & End-to-End TLS Across CIS and NGF"
+estimated_minutes: 9
+business_context: |
+  Persona: SecOps Engineer. A security audit flagged an externally exposed /admin/reindex route, unencrypted BIG-IP-to-NGF transit, and unverified NGF-to-backend TLS. You must lock down route exposure and enforce end-to-end TLS.
+key_learnings:
+  - Isolate administrative paths (/admin/reindex) from the external Gateway while preserving internal access
+  - Configure TLS re-encryption between BIG-IP (CIS TLSProfile) and NGF's HTTPS listener
+  - Enforce upstream CA validation from NGF to backend services with BackendTLSPolicy

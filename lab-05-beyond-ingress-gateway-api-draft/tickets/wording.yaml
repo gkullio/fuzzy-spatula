@@ -1,0 +1,72 @@
+# =============================================================================
+# Lab 5 Wording & Info Page Configuration (tickets/wording.yaml)
+# =============================================================================
+
+lab:
+  title: "Beyond Ingress: Kubernetes Traffic with Gateway API, BIG-IP CIS, and NGINX Gateway Fabric"
+  description: |
+    Outcome-based Kubernetes traffic engineering across five personas using BIG-IP CIS,
+    NGINX Gateway Fabric (NGF), and NGINX—from Ingress migration and GatewayLink
+    integration to post-Mythos CVE patching and AI RAG routing & security.
+
+branding:
+  org_name: "F5 AppWorld 2027"
+  student_role: "Kubernetes & App Delivery Engineer"
+  dashboard_subtitle: "10 multi-goal, persona-driven engineering tickets (30 goals · 90 min execution)."
+
+navigation:
+  dashboard_label: "Dashboard"
+  lab_info_label: "Lab info"
+  summary_label: "View Summary"
+  unit_singular: "Ticket"
+  unit_plural: "Tickets"
+  exercise_singular: "scenario"
+  exercise_plural: "scenarios"
+
+lab_info:
+  tab_title: "Lab Info"
+  page_title: "Lab Info & Architecture Reference"
+  subtitle: "AppWorld 2027 — Lab 5: Beyond Ingress (BIG-IP CIS · NGINX Gateway Fabric · NGINX)"
+  dashboard_button: "Go to Dashboard"
+  summary_button: "View Summary"
+  banner:
+    severity: "info"
+    badge: "OUTCOME-BASED"
+    source: "Lab Rules & Scoring"
+    paragraphs:
+      - "Each ticket places you in a specific engineering persona (Network, DevOps, SecOps, DevSecOps, or AI Engineer) with 3 concrete goals."
+      - "Instructions avoid click-by-click spoilers. Use cluster telemetry, kubectl, curl, and architectural reasoning—or unlock Hint 1 (-2 pts) and Hint 2 (-3 pts) if needed."
+  sections:
+    - id: overview
+      title: "Lab Overview & Delivery Phases"
+      lead: "You are supporting the launch of an AI-powered RAG application across four progressive engineering phases:"
+      bullets:
+        - "<strong>Phase 1 (Tickets 01–02):</strong> Untangle Ingress sprawl at the BIG-IP CIS edge and establish role-separated Gateway API ownership with NGF."
+        - "<strong>Phase 2 (Tickets 03–04):</strong> Bridge BIG-IP CIS and NGF via GatewayLink and execute portable zero-downtime canary cutovers."
+        - "<strong>Phase 3 (Tickets 05–08):</strong> Enforce zero-trust end-to-end TLS, rapid post-Mythos NGINX/NGF CVE patching, rate limiting, and GitOps guardrails."
+        - "<strong>Phase 4 (Tickets 09–10):</strong> Optimize SSE LLM streaming, route across model tiers, and harden AI inference endpoints."
+    - id: components
+      title: "Lab Environment Components"
+      components_table:
+        headers:
+          - "Component"
+          - "Endpoint / IP"
+          - "Access / Role"
+          - "Notes"
+        rows:
+          - name: "BIG-IP Management & VIP"
+            ip: "{{ bigip_host }} / {{ bigip_vip }}"
+            credentials: "{{ bigip_user }} / (see UDF)"
+            notes: "Perimeter ADC managed declaratively by BIG-IP CIS"
+          - name: "Kubernetes Jump Host"
+            ip: "Local SSH / Web Shell"
+            credentials: "kubectl + helm preconfigured"
+            notes: "Manages namespaces {{ ngf_namespace }} and {{ rag_namespace }}"
+          - name: "NGINX Gateway Fabric (NGF)"
+            ip: "Namespace: {{ ngf_namespace }}"
+            credentials: "GatewayClass: nginx"
+            notes: "In-cluster Gateway API control plane & NGINX data plane"
+          - name: "AI RAG Application"
+            ip: "https://{{ rag_host }}"
+            credentials: "Namespace: {{ rag_namespace }}"
+            notes: "rag-web, rag-api (v1/v2), llm-fast, and llm-pro services"

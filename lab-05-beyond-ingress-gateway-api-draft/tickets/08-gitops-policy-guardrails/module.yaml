@@ -1,0 +1,8 @@
+title: "Ticket 08: Enforcing Policy-as-Code Guardrails for Gateway API & CIS Manifests"
+estimated_minutes: 8
+business_context: |
+  Persona: DevSecOps Engineer. A risky GitOps pull request introduced wildcard hostnames, an unapproved GatewayClass, and a cross-namespace backendRef without a ReferenceGrant. You must remediate the PR and verify policy-as-code enforcement.
+key_learnings:
+  - Audit and fix wildcard hostnames, GatewayClass, and TLS violations in Gateway API / CIS manifests
+  - Author a scoped ReferenceGrant to safely authorize cross-namespace HTTPRoute to Service routing
+  - Validate negative test fixtures fail policy checks while compliant manifests pass and reconcile cleanly

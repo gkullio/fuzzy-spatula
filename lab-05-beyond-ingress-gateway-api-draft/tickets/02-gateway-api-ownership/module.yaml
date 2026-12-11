@@ -1,0 +1,8 @@
+title: "Ticket 02: Separating Platform Ownership from App Routing with Gateway API & NGF"
+estimated_minutes: 9
+business_context: |
+  Persona: DevOps Engineer. Shared NGINX Ingress annotations recently caused a cluster-wide outage when one team modified global timeouts. Leadership has mandated migrating to Kubernetes Gateway API with NGINX Gateway Fabric (NGF) to enforce role separation.
+key_learnings:
+  - Deploy an NGF Gateway with TLS listener configuration and namespace-selector route isolation
+  - Migrate rag-web from legacy Ingress to a portable HTTPRoute and retire the old Ingress
+  - Verify cross-namespace governance rejects unauthorized HTTPRoute attachments

@@ -1,0 +1,8 @@
+title: "Ticket 07: Mitigating Automated Scrapers & Burst Abuse Across BIG-IP CIS and NGF"
+estimated_minutes: 8
+business_context: |
+  Persona: SecOps Engineer. Automated scrapers (rag-scraper/1.0) and rapid API bursts are saturating /api/v1/query workers. You must stop the scrapers and throttle per-client bursts without throttling static /rag assets or legitimate users behind BIG-IP SNAT.
+key_learnings:
+  - Block malicious User-Agent signatures (403) before requests hit rag-api pods
+  - Scope an NGF RateLimitPolicy strictly to the rag-api HTTPRoute keyed on preserved real client IP
+  - Tune rate and burst thresholds so legitimate concurrent clients and /rag assets continue returning 200

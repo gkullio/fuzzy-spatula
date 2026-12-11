@@ -1,0 +1,8 @@
+title: "Ticket 04: Executing a Zero-Downtime Canary Cutover with Gateway API Traffic Splitting"
+estimated_minutes: 9
+business_context: |
+  Persona: DevOps Engineer. The RAG team is releasing rag-api-v2 alongside rag-api-v1. You must execute a deterministic QA routing rule and a 90/10 weighted canary split in NGF without touching BIG-IP CIS.
+key_learnings:
+  - Order HTTPRoute rules safely so deterministic header matching takes precedence over weighted splits
+  - Implement portable 90/10 weighted backendRefs splitting in NGF without modifying BIG-IP CIS
+  - Add ResponseHeaderModifier telemetry and verify zero failed requests during cutover

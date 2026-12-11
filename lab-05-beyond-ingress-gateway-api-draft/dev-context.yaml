@@ -1,0 +1,9 @@
+# Local development variable overrides (used with `labctl serve --no-docker`)
+vars:
+  bigip_host: "10.1.1.4"
+  bigip_vip: "10.1.10.50"
+  bigip_user: "admin"
+  bigip_pass: "admin"
+  ngf_namespace: "nginx-gateway"
+  rag_namespace: "rag-app"
+  rag_host: "rag.appworld.example"

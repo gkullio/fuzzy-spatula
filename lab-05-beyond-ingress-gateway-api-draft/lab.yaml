@@ -1,0 +1,41 @@
+name: beyond-ingress-gateway-api
+title: "Beyond Ingress: Kubernetes Traffic with Gateway API, BIG-IP CIS, and NGINX Gateway Fabric"
+description: |
+  Outcome-based AppWorld FY27 lab across five engineering personas using BIG-IP CIS,
+  NGINX Gateway Fabric (NGF), and NGINX to migrate from Ingress to Gateway API,
+  bridge edge-to-cluster delivery with GatewayLink, remediate post-Mythos CVEs,
+  and optimize & secure AI RAG inference traffic.
+version: "1.0.0"
+engine: ">=1.0.0"
+
+tickets_dir: tickets
+wording_file: tickets/wording.yaml
+
+scoring:
+  method: accuracy
+  completion_bonus: 10
+  leaderboard: false
+
+telemetry:
+  enabled: true
+  bucket: erchen-udf-lab-usage
+  lab_name: aw27lab05gatewayapi
+  user_prefix: ANVIL
+  progress_metric: score
+  heartbeat_interval_sec: 600
+
+theme: default
+
+components:
+  - email
+  - terminal
+  - alert
+  - chat
+  - diagram
+  - validation
+
+# Default to `none` so Kubernetes/NGF/CIS checks render cleanly out of the box
+# alongside scored :::test blocks. Switch to `bigip` (with host/user/pass)
+# if you want live iControl REST verification against BIG-IP CIS objects.
+provider:
+  type: none

@@ -1,0 +1,8 @@
+title: "Ticket 01: Untangling Ingress Sprawl at the BIG-IP CIS Edge"
+estimated_minutes: 9
+business_context: |
+  Persona: Network Engineer. Legacy Ingress sprawl across namespaces and misaligned BIG-IP CIS VirtualServer health checks are causing intermittent 503 errors and unencrypted HTTP leaks ahead of the AI RAG launch.
+key_learnings:
+  - Resolve conflicting legacy Ingress host/path rules across namespaces
+  - Align BIG-IP CIS VirtualServer ports, poolMemberType, and health monitors with active NGINX pods
+  - Enforce HTTPS termination (TLSProfile) with HTTP-to-HTTPS redirection at the CIS edge
