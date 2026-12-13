@@ -1,0 +1,106 @@
+# AppWorld FY27 — Lab 5 Authoring Workspace
+
+Authoring, review, and presentation workspace for **F5 AppWorld FY27 Lab 5**:  
+**Beyond Ingress: Kubernetes Traffic with Gateway API, BIG-IP CIS, and NGINX Gateway Fabric** (`beyond-ingress-gateway-api`).
+
+---
+
+## Repository Structure
+
+```text
+.
+├── README.md                                  # Repository overview, setup, and expectations
+├── llms.txt                                   # Authoring & contribution guide for contributors and LLMs
+├── docs/
+│   ├── lab-05/                                # Current Lab 5 syllabus & master content (mk2)
+│   │   ├── beyond_ingress_lab_content_mk2.md
+│   │   ├── beyond_ingress_syllabus_and_toc_mk2.md
+│   │   └── archive/                           # Superseded v1 drafts (read-only reference)
+│   └── reference/                             # AppWorld FY27 governance & onboarding docs (read-only)
+│       ├── AppWorldLabs2027 - Approved.xlsx
+│       ├── Lab Development Framework Requirements FY27.docx
+│       └── lab_framework_onboard.md
+├── lab-05-beyond-ingress-gateway-api-draft/   # Active Lab 5 staging directory (10 tickets + manifest)
+│   ├── lab.yaml                               # Lab manifest, components, scoring, and UDF telemetry
+│   ├── dev-context.yaml                       # Non-secret local template variable overrides
+│   ├── assets/                                # Lab diagrams and static media
+│   └── tickets/
+│       ├── wording.yaml                       # UI branding, sidebar labels, /summary, and /info tables
+│       ├── ANSWER_KEY.md                      # Complete instructor answer key & hints guide
+│       └── 01-cis-ingress-sprawl/ ... 10-ai-inference-hardening/
+├── presentations/                             # Output directory for generated Lab 5 PowerPoint decks
+└── templates/
+    └── powerpoint/                            # Approved F5 corporate templates & icon library (read-only)
+        ├── F5-Template-Starter-FY27-Q1.potx
+        ├── F5-Template-Supplement-FY27-Q1.potx
+        └── F5-consolidated-icon-library-FY26Q4.pptx
+```
+
+> **Ignored local directories:** Per `.gitignore`, the upstream framework repository (`f5-aw-lab-framework/`) and local editor/tooling files are intentionally excluded from this repository so upstream framework code is never pushed here.
+
+---
+
+## Using `llms.txt` (Contributors & AI Assistants)
+
+If you are creating new tickets, designing scenarios for existing or new personas, or using an AI coding assistant to contribute to this repository, start by reading **[`llms.txt`](llms.txt)**.
+
+`llms.txt` serves as the precision authoring reference for this repository and includes:
+- Copy-paste schemas for `module.yaml` and `<NN>-<scenario>.md` ticket files
+- Persona definitions and the checklist for introducing new personas
+- Supported `:::` component tiers, `:::test` types, progressive hint penalties, and optional scored `:::validation` rules
+- Required synchronization steps (`tickets/ANSWER_KEY.md`, `tickets/wording.yaml`, `dev-context.yaml`, `lab.yaml`) and secrets/telemetry guardrails
+- Local `labctl` validation, testing, preview, reset, and promotion steps
+
+---
+
+## What Is Expected
+
+### 1. Lab 5 Content & Authoring Standards
+- **Draft-first workflow:** All ticket authoring, manifest updates, and reviews happen in `lab-05-beyond-ingress-gateway-api-draft/` first. Promote into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` only after `labctl validate` passes and changes are approved.
+- **Outcome-based ticket format:**
+  - 10 tickets (`01`–`10`) spanning 5 engineering personas (**Network Engineer**, **DevOps Engineer**, **SecOps Engineer**, **DevSecOps Engineer**, and **AI Engineer**).
+  - Each ticket has `module.yaml` + `<NN-slug>.md` with **3 verifiable Mission Goals**—written as outcome-based engineering scenarios rather than click-by-click walkthroughs.
+- **Scoring & hints contract:**
+  - **30 points per ticket** (3 × 10-point `:::test` checks) × 10 tickets = **300 points** + **10-point completion bonus** (`scoring.completion_bonus: 10`) = **310 max points**.
+  - Every `:::test` block includes two progressive hints: Hint 1 (`penalty: 2` → 8 pts) as a light conceptual nudge, and Hint 2 (`penalty: 3` → 5 pts) with targeted direction.
+  - **No UI screenshots in hints.**
+  - Keep `tickets/ANSWER_KEY.md` synchronized whenever ticket questions, answers, or hints change.
+- **Secrets & telemetry safety:**
+  - Never commit passwords, API tokens, private keys, or cloud credentials into YAML or Markdown.
+  - Preserve the `telemetry` keys (`enabled`, `bucket`, `lab_name: aw27lab05gatewayapi`, `user_prefix: ANVIL`, `progress_metric`, `heartbeat_interval_sec`) in `lab.yaml`.
+
+### 2. Presentations & Reference Materials
+- **Corporate templates (`templates/powerpoint/`):** Treat as **read-only** base templates and icon libraries. Never overwrite or delete them.
+- **Generated decks (`presentations/`):** Save all generated or edited Lab 5 PowerPoint decks here.
+- **Reference & archive docs (`docs/reference/`, `docs/lab-05/archive/`):** Keep intact as read-only governance and historical records.
+
+---
+
+## Local Validation & Preview Setup
+
+Because `f5-aw-lab-framework/` is excluded by `.gitignore`, clone it locally at the repository root to validate, test, and preview the Lab 5 draft:
+
+```bash
+# 1. Clone the upstream framework alongside this repository (ignored by git)
+git clone https://github.com/f5devcentral/f5-aw-lab-framework.git
+
+# 2. Install framework dependencies (Node.js >= 20; use CLI-only install if only validating)
+cd f5-aw-lab-framework
+npm run install:all
+# Or for validation only:
+# npm install --prefix cli
+
+# 3. Validate the Lab 5 draft manifest, tickets, wording, and component schemas
+node cli/bin/labctl.js validate --dir ../lab-05-beyond-ingress-gateway-api-draft
+
+# 4. Run automated scoring tests
+node cli/bin/labctl.js test --dir ../lab-05-beyond-ingress-gateway-api-draft
+
+# 5. Preview locally in a browser
+node cli/bin/labctl.js serve --no-docker --dir ../lab-05-beyond-ingress-gateway-api-draft --port 3000
+```
+
+### Promoting Approved Changes
+1. Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`.
+2. Re-run `labctl validate` and `labctl test` against `labs/lab-05-beyond-ingress-gateway-api`.
+3. Confirm `git status` inside `f5-aw-lab-framework/` shows modifications **only** under `labs/lab-05-beyond-ingress-gateway-api/` before committing or opening a PR upstream.

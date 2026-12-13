@@ -1,0 +1,244 @@
+# AppWorld FY27 — Lab 5 Authoring Repository (`AppWorld-FY27`)
+
+> Authoring, review, and presentation repository for **F5 AppWorld FY27 Lab 5**:
+> **Beyond Ingress: Kubernetes Traffic with Gateway API, BIG-IP CIS, and NGINX Gateway Fabric** (`beyond-ingress-gateway-api`).
+> All lab tickets, manifests, wording, answer keys, documentation, and presentation templates live here.
+> The upstream lab engine (`f5-aw-lab-framework/`) is cloned locally alongside this repo (excluded via `.gitignore`) to validate, test, preview, and promote approved changes.
+
+This file is the precision guide for contributors and LLMs authoring new tickets, scenarios, personas, or documentation in this repository. All paths are relative to the repository root.
+
+---
+
+## Repository Map & Ownership Rules
+
+- [README.md](README.md): Human-readable repository overview, local setup, and promotion workflow.
+- [lab-05-beyond-ingress-gateway-api-draft/](lab-05-beyond-ingress-gateway-api-draft/): **Primary staging workspace (Read / Write)** — author and test all Lab 5 changes here first:
+  - [lab-05-beyond-ingress-gateway-api-draft/lab.yaml](lab-05-beyond-ingress-gateway-api-draft/lab.yaml): Lab manifest (`tickets_dir`, `wording_file`, `scoring`, `telemetry`, `components`, `provider`).
+  - [lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml](lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml): Non-secret local `{{ var }}` template overrides (`bigip_host`, `bigip_vip`, `ngf_namespace`, `rag_namespace`, `rag_host`).
+  - [lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml](lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml): Branding, sidebar labels, `/summary`, and `/info` topology & component reference tables.
+  - [lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md](lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md): Complete instructor answer key, hint breakdown, and validation matrix (keep in sync with every ticket edit).
+  - `lab-05-beyond-ingress-gateway-api-draft/tickets/<NN-slug>/`: Numbered ticket folders (`01-cis-ingress-sprawl/` through `10-ai-inference-hardening/`), each containing `module.yaml` and `<NN-scenario>.md`.
+  - `lab-05-beyond-ingress-gateway-api-draft/assets/`: Static images and SVG diagrams referenced via `/assets/<filename>`.
+- [docs/lab-05/](docs/lab-05/): Current Lab 5 syllabus and master content docs (`*_mk2.md`) — update when scope, phases, or ticket lists change.
+- [docs/lab-05/archive/](docs/lab-05/archive/): **Read-Only** historical v1 drafts — never overwrite or delete.
+- [docs/reference/](docs/reference/): **Read-Only** AppWorld FY27 governance, requirements, and onboarding documents — never overwrite or delete.
+- [templates/powerpoint/](templates/powerpoint/): **Read-Only** approved F5 corporate `.potx` templates and icon library (`.pptx`) — use as base only; never overwrite or delete.
+- [presentations/](presentations/): Output directory for generated or edited Lab 5 PowerPoint decks.
+- `.gitignore`: Excludes `f5-aw-lab-framework/` and local tooling files. Never commit `f5-aw-lab-framework/` into this repository.
+
+---
+
+## Personas & Scenario Design
+
+Lab 5 is **outcome-based**, not a click-by-click walkthrough. Every ticket places the student in a concrete operational scenario with **3 verifiable Mission Goals**, realistic narrative framing, and open-ended troubleshooting or architecture execution.
+
+### Existing Personas (5)
+
+| Persona | Focus Area | Current Tickets |
+| :--- | :--- | :--- |
+| **Network Engineer** | BIG-IP CIS edge stability, VirtualServers, TLSProfiles, GatewayLink (`ExternalLoadBalancer`), client-IP preservation | `01-cis-ingress-sprawl`, `03-cis-ngf-gatewaylink` |
+| **DevOps Engineer** | Gateway API role separation (`Gateway` vs `HTTPRoute`), NGF migrations, canary traffic splitting, response headers | `02-gateway-api-ownership`, `04-gateway-api-canary` |
+| **SecOps Engineer** | Zero-trust route isolation, BIG-IP &harr; NGF TLS re-encryption, `BackendTLSPolicy`, scraper blocking, scoped `RateLimitPolicy` | `05-zero-trust-end-to-end-tls`, `07-scraper-burst-mitigation` |
+| **DevSecOps Engineer** | Zero-downtime post-Mythos NGINX/NGF CVE patching (HA/PDB/drain), GitOps policy-as-code guardrails, `ReferenceGrant` | `06-post-mythos-cve-patching`, `08-gitops-policy-guardrails` |
+| **AI Engineer** | Unbuffered SSE LLM streaming, model-tier routing (`llm-fast` / `llm-pro`), `UpstreamSettingsPolicy`, `ClientSettingsPolicy`, AI rate limiting | `09-ngf-ai-routing-streaming`, `10-ai-inference-hardening` |
+
+### Designing a New Scenario (Existing or New Persona)
+
+1. **Pick or define the persona:**
+   - Reuse one of the 5 existing personas when the scenario fits their operational domain.
+   - To introduce a **new persona** (e.g., *Platform Architect*, *SRE / Observability Engineer*, *Compliance Engineer*):
+     - Name it consistently in `module.yaml` (`business_context: "Persona: <New Persona>..."`) and at the top of `<NN-slug>.md` (`**Persona:** <New Persona>`).
+     - Update `lab_info.banner.paragraphs` and `lab_info.sections` in [tickets/wording.yaml](lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml) so the `/info` page reflects the new persona and phase/ticket count.
+     - Update the syllabus/content docs in [docs/lab-05/](docs/lab-05/) if the new scenario is part of the official delivery plan.
+2. **Choose realistic framing:** Open every ticket with an authentic operational artifact using an opted-in component (`:::email`, `:::alert`, `:::chat`, `:::terminal`, or `:::diagram`) referencing `{{ vars }}` from `dev-context.yaml` (e.g., `{{ bigip_vip }}`, `{{ rag_host }}`, `{{ ngf_namespace }}`, `{{ rag_namespace }}`).
+3. **Define exactly 3 verifiable Mission Goals:**
+   - Goal 1, Goal 2, and Goal 3 must each map 1:1 to a `key_learnings` bullet in `module.yaml`, a scored `:::test` block in `## Outcome Verification & Checks`, and a check item in `:::validation`.
+4. **Keep `## Action` outcome-oriented:** Describe what to inspect, configure, and prove—avoid step-by-step click instructions or spoiling exact commands in the main body (save targeted commands for **Hint 2**).
+5. **Respect the execution budget:** Target `~9` minutes per ticket (aligned with a 90-minute 10-ticket budget) and adjust `estimated_minutes` in `module.yaml` accordingly.
+
+---
+
+## Step-by-Step: Creating a New Ticket
+
+Create a new numbered folder under `lab-05-beyond-ingress-gateway-api-draft/tickets/<NN-slug>/` (e.g., `11-observability-otel/`) containing exactly two files:
+
+### 1. `module.yaml`
+
+```yaml
+title: "Ticket 11: <Short Operational Title>"
+estimated_minutes: 9
+business_context: |
+  Persona: <Persona Name>. <1–2 sentences framing the business/operational problem and impact.>
+key_learnings:
+  - <Concise outcome matching Mission Goal 1>
+  - <Concise outcome matching Mission Goal 2>
+  - <Concise outcome matching Mission Goal 3>
+```
+
+### 2. `01-<scenario-slug>.md`
+
+```markdown
+---
+title: "<Scenario Title>"
+type: ticket
+points: 30
+---
+
+**Persona:** <Persona Name>
+
+:::alert
+severity: warning
+source: <Alerting System or Team>
+---
+<Realistic incident or request message using {{ bigip_vip }}, {{ rag_host }}, etc.>
+:::
+
+## Situation
+
+<Concise technical context describing the current broken/unhardened state and architectural constraints.>
+
+## Mission Goals
+
+1. **<Goal 1 Title>:** <Clear, verifiable outcome.>
+2. **<Goal 2 Title>:** <Clear, verifiable outcome.>
+3. **<Goal 3 Title>:** <Clear, verifiable outcome.>
+
+## Action
+
+<Outcome-oriented guidance naming the Kubernetes/BIG-IP/NGF surfaces to audit, reconcile, and test—no click-by-click spoilers.>
+
+---
+
+## Outcome Verification & Checks
+
+:::test multiple-choice
+question: "Goal 1 — <Question text>"
+points: 10
+options:
+  - "<Distractor A>"
+  - "<Correct Answer>"
+  - "<Distractor C>"
+  - "<Distractor D>"
+answer: 1
+hints:
+  - text: "<Hint 1: light conceptual nudge — do NOT reveal the exact command or answer>"
+    penalty: 2
+  - text: "<Hint 2: targeted direction, CRD field, or kubectl command>"
+    penalty: 3
+explanation: "<Why the correct answer works in this architecture.>"
+:::
+
+:::test checklist
+question: "Goal 2 — <Question text> (Select all that apply)"
+points: 10
+options:
+  - "<Correct Option 1>"
+  - "<Correct Option 2>"
+  - "<Distractor>"
+correct: [0, 1]
+hints:
+  - text: "<Hint 1 conceptual nudge>"
+    penalty: 2
+  - text: "<Hint 2 targeted direction>"
+    penalty: 3
+explanation: "<Concise explanation.>"
+:::
+
+:::test free-response
+question: "Goal 3 — <Question text>"
+points: 10
+keywords:
+  - ExpectedTerm1
+  - ExpectedTerm2
+min_keywords: 1
+hints:
+  - text: "<Hint 1 conceptual nudge>"
+    penalty: 2
+  - text: "<Hint 2 targeted direction>"
+    penalty: 3
+explanation: "<Concise explanation.>"
+:::
+
+:::validation
+title: "Check Your Work — <Short Verification Title>"
+checks:
+  - label: "<Goal 1 verifiable outcome>"
+    resource: <check-resource-id-1>
+    expected: "<expected-value>"
+  - label: "<Goal 2 verifiable outcome>"
+    resource: <check-resource-id-2>
+    expected: "<expected-value>"
+  - label: "<Goal 3 verifiable outcome>"
+    resource: <check-resource-id-3>
+    expected: "<expected-value>"
+:::
+```
+
+### 3. Synchronize Supporting Files
+
+Whenever you add, rename, or edit a ticket:
+1. **Update [tickets/ANSWER_KEY.md](lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md):** Add/update the header totals, Quick Reference Summary Table row(s), and Detailed Ticket-by-Ticket Answers, Hints, Explanations, and Validation checks.
+2. **Update [tickets/wording.yaml](lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml):** Update `branding.dashboard_subtitle` (ticket/goal count) and `lab_info.sections` if ticket count, phases, personas, or lab components changed.
+3. **Update [dev-context.yaml](lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml):** Add any new non-secret `{{ template_var }}` placeholders referenced in the ticket.
+4. **Update [lab.yaml](lab-05-beyond-ingress-gateway-api-draft/lab.yaml):** If using an official component not yet listed under `components:`, add it before validating.
+
+---
+
+## Component & Test Reference
+
+### Available `:::` Component Tiers
+- **Core (always available):** `tip`, `warning`, `note`, `details`, `columns`, `steps`, `image`.
+- **Official (must be listed under `components:` in `lab.yaml`):** `email`, `terminal`, `alert`, `chat`, `diagram`, `traffic-profile`, `validation`.
+  - Lab 5 currently enables: `email`, `terminal`, `alert`, `chat`, `diagram`, `validation`.
+- **Test (`:::test <type>`, always available):**
+  - `multiple-choice`: `question`, `options` (list), `answer` (0-based index), `hints`, `explanation`.
+  - `checklist`: `question`, `options` (list), `correct` (list of 0-based indices), `hints`, `explanation`.
+  - `free-response`: `question`, `keywords` (list), `min_keywords` (integer, default `1`), `hints`, `explanation`.
+  - `ordering`: `question`, `options` (list), `order` (list of 0-based indices in correct chronological order), `hints`, `explanation`.
+  - `matching`: `question`, `pairs` (list of `{ left, right }`), `hints`, `explanation`.
+
+### Scoring, Hints & Validation Contract
+- **Default ticket scoring:** 3 × `:::test` blocks × `10` pts = **30 pts/ticket**; `scoring.completion_bonus: 10` in `lab.yaml`.
+  - No hints: `10` pts | After Hint 1 (`penalty: 2`): `8` pts | After Hint 2 (`penalty: 3`, cumulative `-5`): `5` pts.
+  - Failed attempts cost `0` (unlimited retries until first pass); skipped steps lock at `0` pts; only the first pass counts.
+- **No UI screenshots in hints:** Never embed screenshots of product or platform UIs inside `hints:`.
+- **Optional scored `:::validation` blocks:** `:::validation` accepts an optional `points: <N>` field (default `0`). When `points > 0`, it renders **Verify** + **Skip Step (0 pts)** buttons, gates ticket completion until passed or skipped, and reports its own JUnit XML `<testcase>` to S3 telemetry. **Only set `points > 0` when a live dataplane provider (`bigip`, `nginx`, or `tenantops`) is configured**—leave `points` omitted (`0`) under Lab 5's default `provider.type: none`.
+
+---
+
+## Secrets, Telemetry & Provider Guardrails
+
+- **No hardcoded secrets:** Never put passwords, API tokens, private keys, AWS/Bedrock tokens, BIG-IP credentials, or F5XC tokens in `lab.yaml`, `dev-context.yaml`, `wording.yaml`, or ticket Markdown. Use `{{ vars }}` or runtime environment variables.
+- **Preserve the `telemetry` block in `lab.yaml`:** Keep `enabled`, `bucket: erchen-udf-lab-usage`, `lab_name: aw27lab05gatewayapi`, `user_prefix: ANVIL`, `progress_metric: score`, and `heartbeat_interval_sec: 600` intact (these exact keys are read by `f5-aw-lab-framework/engine/src/s3-telemetry.js`).
+
+---
+
+## Validation, Testing, Preview & Promotion
+
+To validate or preview locally, clone the upstream framework at the repo root (it is ignored by `.gitignore`):
+
+```bash
+git clone https://github.com/f5devcentral/f5-aw-lab-framework.git
+cd f5-aw-lab-framework
+npm run install:all          # Or `npm install --prefix cli` for validation-only
+
+# 1. Validate manifest, tickets, wording, and component schemas
+node cli/bin/labctl.js validate --dir ../lab-05-beyond-ingress-gateway-api-draft
+
+# 2. Run automated scoring tests
+node cli/bin/labctl.js test --dir ../lab-05-beyond-ingress-gateway-api-draft
+
+# 3. Preview locally in a browser
+node cli/bin/labctl.js serve --no-docker --dir ../lab-05-beyond-ingress-gateway-api-draft --port 3000
+
+# 4. Reset local SQLite progress while preview server is running
+curl -X POST http://localhost:3000/api/reset
+```
+
+### Contribution & Promotion Checklist
+- [ ] All ticket edits live in `lab-05-beyond-ingress-gateway-api-draft/` (never edit other labs or framework internals in `f5-aw-lab-framework/`).
+- [ ] Every ticket has 3 verifiable goals, 30 points (`10 / 8 / 5` hint tiers), no UI screenshots in hints, and zero hardcoded secrets.
+- [ ] `tickets/ANSWER_KEY.md` and `tickets/wording.yaml` are updated to match all ticket changes.
+- [ ] `labctl validate --dir ../lab-05-beyond-ingress-gateway-api-draft` passes with zero errors.
+- [ ] `git status` confirms `f5-aw-lab-framework/` is not tracked and no read-only files (`docs/reference/`, `docs/lab-05/archive/`, `templates/powerpoint/`) were modified.
+- [ ] When promoting approved changes to `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`, copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/`, then re-run `labctl validate` and `labctl test` there before opening an upstream PR.
