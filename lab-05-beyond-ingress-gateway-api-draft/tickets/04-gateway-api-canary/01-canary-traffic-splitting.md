@@ -21,6 +21,10 @@ channel: "#rag-release"
 
 Under legacy `Ingress`, canary routing required vendor-specific annotations and risked reloading controllers mid-flight. With GatewayLink bridging BIG-IP CIS to NGF, you can implement portable traffic splitting directly in `HTTPRoute` while tagging responses so observability tools confirm which rule matched.
 
+:::tip
+**AI Rollout Tie-In:** The exact same `backendRefs[].weight` pattern carries directly over to AI model rollouts when splitting traffic between two GAIE `InferencePool` backends (`v1` and `v2`)—NGF chooses the target `InferencePool` by weight first, and each pool's Endpoint Picker selects the optimal pod inside it without touching BIG-IP CIS.
+:::
+
 ## Mission Goals
 
 1. **Deterministic QA Header Routing:** Configure `HTTPRoute` rule ordering so requests with `X-Canary: true` on `/api/v1/query` route 100% deterministically to `rag-api-v2`.

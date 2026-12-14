@@ -14,22 +14,26 @@ channel: "#ai-rag-platform"
   text: "Users see a 60-second hang then a blank dump—or a `504`—on `/api/v1/stream`. Tokens aren't streaming incrementally!"
 - from: "ML Infra"
   time: "14:07"
-  text: "Also, requests with `X-Model-Tier: pro` are still hitting `llm-fast` instead of `llm-pro`, and concurrent bursts are taking extra handshake overhead."
+  text: "Also, `/v1/completions` is still hitting a plain Kubernetes `Service` (`random two least_conn`)—shared system prompts aren't sticking to cached pods, overloaded pod `vllm-qwen3-32b-hot` is causing 3s tail spikes, and concurrent bursts take extra handshake overhead."
 :::
 
 ## Situation
 
-Your RAG application exposes `/api/v1/stream` for real-time Server-Sent Events (SSE) token delivery and `/api/v1/chat` for tiered LLM inference (`llm-fast` for standard Q&A, `llm-pro` for deep reasoning). Default reverse-proxy settings buffer upstream chunks and enforce a 60-second read timeout, breaking long LLM responses, while routing and upstream pooling aren't tuned for AI inference workloads.
+Your RAG application exposes `/api/v1/stream` for real-time Server-Sent Events (SSE) token delivery and `/v1/completions` backed by multi-replica vLLM simulator pods (`vllm-qwen3-32b`, serving base model `Qwen/Qwen3-32B` and LoRA adapter `food-review-1`, plus a degraded/hot pod reporting high queue depth and 95% KV-cache utilization). Default reverse-proxy settings buffer upstream chunks and enforce a 60-second read timeout, while plain Kubernetes `Service` load balancing is blind to JSON prompt prefixes, KV-cache usage, and queue depth.
+
+:::warning
+In NGF with the Gateway API Inference Extension (GAIE), never mix a plain `Service` `backendRef` and an `InferencePool` `backendRef` on the **same path** using header matches—keep any plain-`Service` A/B baseline on its own path prefix (e.g., `/rr` with `URLRewrite`) so NGF generates a valid NGINX configuration.
+:::
 
 ## Mission Goals
 
 1. **Enable Real-Time SSE Streaming:** Eliminate token buffering stalls and premature 60-second timeouts on `/api/v1/stream` using NGF proxy/timeout policies so time-to-first-token (TTFT) arrives in `< 2s` and long streams complete past 65s.
-2. **Route by AI Model Tier:** Configure `/api/v1/chat` `HTTPRoute` rules (or NGF `InferencePool` routing) so requests with `X-Model-Tier: pro` route to `llm-pro` while default queries fall back to `llm-fast`.
+2. **Enable Inference-Aware Routing (`InferencePool` + EPP):** Switch `/v1/completions` from the plain `Service` to the GAIE `InferencePool` (`vllm-qwen3-32b`) backed by the Endpoint Picker (`EPP`), proving shared-prefix prompts stick to one cached pod and overloaded hot pods are avoided (keeping `/rr` on a separate path if comparing baseline vs. `InferencePool`).
 3. **Tune Upstream Keepalives for Concurrency:** Apply NGF `UpstreamSettingsPolicy` keepalive tuning so concurrent RAG inference requests reuse upstream connections cleanly with zero resets.
 
 ## Action
 
-Inspect existing NGF `HTTPRoute`, `ProxySettingsPolicy`, and `UpstreamSettingsPolicy` objects in `{{ rag_namespace }}`. Disable response buffering and extend read timeouts on the streaming route, configure model-tier routing between `llm-pro` and `llm-fast`, tune upstream keepalives, and validate SSE streaming + concurrency through `https://{{ bigip_vip }}`.
+Inspect existing NGF `HTTPRoute`, `InferencePool`, `ProxySettingsPolicy`, and `UpstreamSettingsPolicy` objects in `{{ rag_namespace }}`, as well as the `endpoint-picker-shim` container in `{{ ngf_namespace }}`. Disable response buffering and extend read timeouts on `/api/v1/stream`, target `InferencePool/vllm-qwen3-32b` on `/v1/completions`, tune upstream keepalives, and validate SSE streaming, shared-prefix affinity (`X-Inference-Pod`), hot-pod avoidance, and concurrency through `https://{{ bigip_vip }}`.
 
 ---
 
@@ -53,18 +57,17 @@ explanation: "Disabling response buffering delivers tokens immediately (low TTFT
 :::
 
 :::test free-response
-question: "Goal 2 — In your `/api/v1/chat` `HTTPRoute` (or NGF Inference routing), which request header and value routes complex reasoning queries to `llm-pro` instead of `llm-fast`?"
+question: "Goal 2 — Which Kubernetes Gateway API Inference Extension `backendRef` kind (paired with NGF's `endpoint-picker-shim` and Endpoint Picker) replaces a plain `Service` so `/v1/completions` routes using prompt prefix cache, queue depth, and KV-cache metrics?"
 points: 10
 keywords:
-  - X-Model-Tier
-  - pro
-min_keywords: 2
+  - InferencePool
+min_keywords: 1
 hints:
-  - text: "Inspect the `matches[].headers` rule needed on `/api/v1/chat` to distinguish reasoning requests from standard Q&A."
+  - text: "Check the GAIE `inference.networking.k8s.io/v1` resource kind referenced in `HTTPRoute.spec.rules[].backendRefs[]`."
     penalty: 2
-  - text: "Match exact header `X-Model-Tier: pro` to `llm-pro`, leaving the unmatched `/api/v1/chat` rule to target `llm-fast`."
+  - text: "Target `kind: InferencePool` (`group: inference.networking.k8s.io`, `name: vllm-qwen3-32b`) instead of a plain `Service`."
     penalty: 3
-explanation: "Matching `X-Model-Tier: pro` in `HTTPRoute` cleanly directs reasoning workloads to `llm-pro` while defaulting standard traffic to `llm-fast`."
+explanation: "Pointing an `HTTPRoute` at an `InferencePool` lets NGF query the Endpoint Picker (EPP) over gRPC (`endpoint-picker-shim`) to stick shared prompt prefixes and route around overloaded pods."
 :::
 
 :::test multiple-choice
@@ -85,15 +88,15 @@ explanation: "`UpstreamSettingsPolicy` configures upstream connection reuse (`ke
 :::
 
 :::validation
-title: "Check Your Work — AI Streaming & Model Routing"
+title: "Check Your Work — AI Streaming & Inference-Aware Routing"
 checks:
   - label: "SSE stream at /api/v1/stream delivers TTFT < 2s and completes past 65s without 504"
     resource: sse-stream-unbuffered
     expected: "pass"
-  - label: "X-Model-Tier: pro routes to llm-pro and default /api/v1/chat hits llm-fast"
-    resource: model-tier-routing
-    expected: "llm-pro/llm-fast"
-  - label: "ProxySettingsPolicy and UpstreamSettingsPolicy report Accepted=True under 20-request concurrency"
+  - label: "Shared-prefix prompts stick to one X-Inference-Pod and overloaded hot pod receives 0 requests via InferencePool"
+    resource: inferencepool-prefix-hotpod
+    expected: "pass"
+  - label: "InferencePool, ProxySettingsPolicy, and UpstreamSettingsPolicy report Accepted=True under concurrency"
     resource: ngf-ai-policies-accepted
     expected: "True"
 :::

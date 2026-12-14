@@ -10,32 +10,32 @@ points: 30
 severity: critical
 source: GPU Inference Telemetry
 ---
-`llm-pro` GPU pods experienced two OOM crashes during stress testing:
-- Callers submitted `2 MB+` context payloads to `/api/v1/chat`.
-- Unthrottled concurrent bursts flooded `llm-pro` without affecting `llm-fast` budgets.
-- Security testing also discovered `/v1/models/internal` (LoRA & telemetry metadata) is externally reachable.
+`vllm-qwen3-32b` inference pods experienced two OOM / saturation incidents during stress testing:
+- Callers submitted `2 MB+` context payloads to `/v1/completions` (and `/api/v1/chat`).
+- Unthrottled bursts and offline `batch` jobs (`x-gateway-inference-objective: batch`) flooded the saturated `InferencePool`, and `FailOpen` still forwarded sheddable requests to overloaded pods instead of preserving capacity for `premium` users.
+- Security testing also discovered `/v1/models/internal` (LoRA adapter & telemetry metadata) is externally reachable.
 :::
 
 ## Situation
 
-LLM inference pods are expensive and memory-bound; letting oversized requests reach the application container wastes GPU memory even if the app rejects them. Meanwhile, `llm-pro` needs much tighter concurrency/rate protection than `llm-fast`, and internal model-management paths must never be reachable from the external BIG-IP VIP.
+GPU inference pods are expensive and memory-bound; letting oversized prompts pass NGF wastes memory at both the Endpoint Picker (`endpoint-picker-shim`) and model pods. Meanwhile, protecting interactive `premium` users requires pairing NGF request-rate limits (`RateLimitPolicy`) with GAIE `InferenceObjective` priority and `FailClose` enforcement so sheddable `batch` traffic is actually dropped under saturation, and internal model-management paths must stay unreachable from the external BIG-IP VIP.
 
 ## Mission Goals
 
-1. **Reject Oversized Payloads at NGF:** Attach an NGF `ClientSettingsPolicy` enforcing bounded request body sizes (e.g., `64k`–`128k`) so `2 MB` prompts fail fast with HTTP `413` at NGF without ever reaching backend GPU pods.
-2. **Tiered AI Rate Limiting:** Apply a stricter NGF `RateLimitPolicy` on `llm-pro` inference routes so rapid bursts return `429` while normal `llm-fast` queries continue returning `200`.
+1. **Reject Oversized Payloads at NGF:** Attach an NGF `ClientSettingsPolicy` enforcing bounded request body sizes (e.g., `64k`–`128k`) so `2 MB` prompts fail fast with HTTP `413` at NGF without ever reaching the EPP or backend model pods.
+2. **Enforce Tiered Rate Limits & Priority Load Shedding:** Pair route-scoped NGF `RateLimitPolicy` burst controls (`429`) with GAIE `InferenceObjective` priorities (`premium` `> 0`, `batch` `< 0`) and `InferencePool` `failureMode: FailClose` so saturated pools drop `batch` jobs while serving `premium` queries.
 3. **Lock Down Internal Model Paths:** Block external access to `/v1/models/internal` at the `HTTPRoute` / policy layer (`403` or `404`).
 
 ## Action
 
-Configure `ClientSettingsPolicy`, tiered `RateLimitPolicy`, and strict `HTTPRoute` path/filter rules across the AI inference routes in `{{ rag_namespace }}`. Validate with valid 2 KB prompts, 2 MB oversized payloads (checking backend pod logs to prove zero hits), `llm-pro` bursts, and `/v1/models/internal` probes.
+Configure `ClientSettingsPolicy`, `RateLimitPolicy`, `InferenceObjective` (`premium` and `batch`), `InferencePool` `failureMode: FailClose`, and strict `HTTPRoute` path/filter rules across the AI inference routes in `{{ rag_namespace }}`. Validate with valid `2 KB` prompts, `2 MB` oversized payloads (checking model pod and EPP logs to prove zero hits), burst traffic, `x-gateway-inference-objective: batch` vs. `premium` requests under saturation, and `/v1/models/internal` probes via `https://{{ bigip_vip }}`.
 
 ---
 
 ## Outcome Verification & Checks
 
 :::test multiple-choice
-question: "Goal 1 — Which NGF policy resource rejects oversized 2 MB prompt payloads with `413 Payload Too Large` at the NGINX proxy layer before touching GPU pods?"
+question: "Goal 1 — Which NGF policy resource rejects oversized 2 MB prompt payloads with `413 Payload Too Large` at the NGINX proxy layer before touching the Endpoint Picker or GPU pods?"
 points: 10
 options:
   - "UpstreamSettingsPolicy"
@@ -48,23 +48,22 @@ hints:
     penalty: 2
   - text: "Use `ClientSettingsPolicy` with `spec.body.maxSize` (e.g. `128k`) attached to the inference `Gateway` or `HTTPRoute`."
     penalty: 3
-explanation: "`ClientSettingsPolicy` enforces `client_max_body_size` inside NGINX so oversized payloads return `413` before hitting GPU workers."
+explanation: "`ClientSettingsPolicy` enforces `client_max_body_size` inside NGINX so oversized payloads return `413` before hitting `endpoint-picker-shim`, the EPP, or GPU workers."
 :::
 
 :::test free-response
-question: "Goal 2 — How should `RateLimitPolicy` attachments be structured so `llm-pro` (`X-Model-Tier: pro`) enforces a stricter burst ceiling (`429`) than `llm-fast` (`200`)?"
+question: "Goal 2 — Alongside route-scoped `RateLimitPolicy`, which GAIE resource kind defines `premium` (`priority: 10`) vs. sheddable `batch` (`priority: -10`) traffic, and which `InferencePool` `failureMode` enforces dropping sheddable requests instead of falling back to round-robin?"
 points: 10
 keywords:
-  - HTTPRoute
-  - llm-pro
-  - RateLimitPolicy
+  - InferenceObjective
+  - FailClose
 min_keywords: 2
 hints:
-  - text: "Consider attaching separate rate-limit policies per route/tier rather than a single global policy."
+  - text: "Check the GAIE CRD targeted by the `x-gateway-inference-objective` header, and compare `FailOpen` vs. `FailClose` under `InferencePool.spec.endpointPickerRef`."
     penalty: 2
-  - text: "Target a dedicated `RateLimitPolicy` with tighter request thresholds specifically at the `llm-pro` `HTTPRoute` (separate from `llm-fast`)."
+  - text: "Create `InferenceObjective` resources for `premium` (`10`) and `batch` (`-10`), and set `failureMode: FailClose` on the `InferencePool` so NGINX does not fall back to `random two least_conn`."
     penalty: 3
-explanation: "Separate `HTTPRoute`-targeted `RateLimitPolicy` objects let AI teams protect scarce `llm-pro` GPUs without throttling high-throughput `llm-fast` requests."
+explanation: "`InferenceObjective` assigns priority so the EPP sheds negative-priority `batch` requests during saturation, and `failureMode: FailClose` stops NGINX from falling back to its default pool upstream."
 :::
 
 :::test checklist
@@ -85,15 +84,15 @@ explanation: "True edge/fabric enforcement blocks internal paths externally and 
 :::
 
 :::validation
-title: "Check Your Work — AI Inference Hardening"
+title: "Check Your Work — AI Inference Hardening & Load Shedding"
 checks:
-  - label: "Valid 2 KB prompt to /api/v1/chat returns HTTP 200"
-    resource: ai-valid-2kb-200
-    expected: "200"
-  - label: "2 MB payload returns HTTP 413 at NGF with zero backend LLM pod log entries"
-    resource: ai-oversized-413
-    expected: "413"
-  - label: "15-request burst to llm-pro triggers 429 while llm-fast stays 200, and /v1/models/internal returns 403/404"
-    resource: ai-pro-429-internal-blocked
+  - label: "Valid 2 KB prompt returns HTTP 200 and 2 MB payload returns HTTP 413 with zero model pod log entries"
+    resource: ai-valid-200-oversized-413
+    expected: "200/413"
+  - label: "Burst requests trigger 429 via RateLimitPolicy and saturated pool drops batch InferenceObjective (FailClose) while premium returns 200"
+    resource: ai-ratelimit-and-load-shedding
     expected: "pass"
+  - label: "External curl to /v1/models/internal returns 403 or 404"
+    resource: ai-internal-models-blocked
+    expected: "403/404"
 :::

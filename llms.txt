@@ -30,14 +30,14 @@ Per [`.gitignore`](.gitignore), four local items are **excluded from git** and w
 
 | Path | Access Level | Role & Guardrails |
 |---|---|---|
-| `lab-05-beyond-ingress-gateway-api-draft/` | **Read / Write (Primary)** | Default staging workspace for all Lab 5 edits, ticket updates, and reviews (`lab.yaml`, `dev-context.yaml`, `assets/`, `tickets/`, `tickets/supplemental-tickets/`, `tickets/working-tickets/`). |
+| `lab-05-beyond-ingress-gateway-api-draft/` | **Read / Write (Primary)** | Default staging workspace for all Lab 5 edits, ticket updates, and reviews (`lab.yaml`, `dev-context.yaml`, `assets/`, `tickets/`, `supplemental-tickets/`, `working-tickets/`). |
 | `README.md`, `llms.txt`, `infrastructure-test.md` | **Read / Write (On Request)** | Repo overview, AI/contributor authoring guide, and three-plane lab infrastructure blueprint (`infrastructure-test.md`). Update when repo structure, procedures, or infra footprint change. |
 | `.github/ISSUE_TEMPLATE/ticket-change.md` | **Read / Write (On Request)** | Root repo GitHub Issue template (**Ticket Add / Modify**) for proposing new tickets or ticket edits. Distinct from forbidden `f5-aw-lab-framework/.github/`. |
 | `docs/lab-05/` | **Read / Write (On Request)** | Current Lab 5 syllabus and master content docs (`*_mk2.md`) — update when scope, phases, or ticket lists change. |
 | `presentations/` | **Read / Write (On Request)** | Output directory for generated or edited Lab 5 PowerPoint decks. |
 | `docs/lab-05/archive/` | **Read-Only** | Historical v1 drafts — never overwrite or delete. |
 | `docs/reference/` | **Read-Only** | AppWorld FY27 governance, requirements, and onboarding docs — never overwrite or delete. |
-| `templates/powerpoint/` | **Read-Only** | Approved corporate `.potx` templates and `.pptx` icon library — use as read-only bases; never overwrite or delete. |
+| `templates/powerpoint/` | **Read-Only** | Approved corporate `.potx` template (`AppWorld-2027-Template-with-Supplemental.potx`) — use as read-only base; never overwrite or delete. |
 | `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` | **Read / Write (Promotion Only)** | Upstream framework copy (local clone only). Edit/copy here **only** after `labctl validate` passes **and** the user explicitly approves promotion. |
 | `f5-aw-lab-framework/engine/`, `cli/`, `docs/`, `examples/`, `.github/`, `labs/lab-01-*`..`lab-04-*`, `lab-06-*`..`lab-15/` | **Read-Only (Strictly Forbidden)** | Upstream shared framework and other teams' labs — never create, modify, rename, or delete files here. |
 
@@ -49,8 +49,8 @@ Per [`.gitignore`](.gitignore), four local items are **excluded from git** and w
 - [lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml](lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml): Branding, sidebar labels, `/summary`, and `/info` topology & component reference tables.
 - [lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md](lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md): Complete instructor answer key, hint breakdown, and validation check matrix (keep in sync with every ticket edit).
 - `lab-05-beyond-ingress-gateway-api-draft/tickets/<NN-slug>/`: Numbered active ticket folders (`01-cis-ingress-sprawl/` through `10-ai-inference-hardening/`), each containing `module.yaml` and `<NN-scenario>.md`.
-- `lab-05-beyond-ingress-gateway-api-draft/tickets/supplemental-tickets/`: Optional **F5 WAF for NGINX** ticket variants (`6a-waf-virtual-patching-cve/`, `7a-waf-scraper-l7-protection/`, `8a-waf-gitops-guardrails/`, `10a-waf-ai-payload-inspection/`) with their own `ANSWER_KEY.md` and `README.md` (requires NGINX Plus + App Protect WAF sidecars and `.tgz` bundles; excluded from the core 10-ticket baseline).
-- `lab-05-beyond-ingress-gateway-api-draft/tickets/working-tickets/`: Ideation and work-in-progress staging directory (`readme.md`) for new ticket ideas or experimental scenarios before graduating to `tickets/` or `tickets/supplemental-tickets/`.
+- [lab-05-beyond-ingress-gateway-api-draft/supplemental-tickets/](lab-05-beyond-ingress-gateway-api-draft/supplemental-tickets/): Optional **F5 WAF for NGINX** ticket variants (`6a-waf-virtual-patching-cve/`, `7a-waf-scraper-l7-protection/`, `8a-waf-gitops-guardrails/`, `10a-waf-ai-payload-inspection/`) with their own `ANSWER_KEY.md` and `README.md` (requires NGINX Plus + App Protect WAF sidecars and `.tgz` bundles; lives outside `tickets/` and is excluded from the core 10-ticket baseline).
+- [lab-05-beyond-ingress-gateway-api-draft/working-tickets/](lab-05-beyond-ingress-gateway-api-draft/working-tickets/): Ideation and work-in-progress staging directory (`readme.md`) for new ticket ideas or experimental scenarios before graduating to `tickets/` or `supplemental-tickets/` (kept outside `tickets/` so `labctl validate` passes cleanly).
 - `lab-05-beyond-ingress-gateway-api-draft/assets/`: Static images and SVG diagrams referenced via `/assets/<filename>`.
 
 ---
@@ -105,7 +105,7 @@ Lab 5 is **outcome-based**, not a click-by-click walkthrough. Every ticket place
 
 ## Step-by-Step: Creating a New Ticket
 
-Create a new numbered folder under `lab-05-beyond-ingress-gateway-api-draft/tickets/<NN-slug>/` (e.g., `11-observability-otel/`)—or prototype early ideas in `tickets/working-tickets/` first—containing exactly two files:
+Create a new numbered folder under `lab-05-beyond-ingress-gateway-api-draft/tickets/<NN-slug>/` (e.g., `11-observability-otel/`)—or prototype early ideas in `lab-05-beyond-ingress-gateway-api-draft/working-tickets/` first—containing exactly two files:
 
 ### 1. `module.yaml`
 
@@ -292,7 +292,7 @@ curl -X POST http://localhost:3000/api/reset
 ### Promotion, Git & Publishing Safety Gates
 1. **Require explicit user approval to promote:** Never copy files into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` without passing `labctl validate` and explicit user confirmation.
 2. **How to promote when approved:**
-   - Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` (excluding `tickets/supplemental-tickets/` and `tickets/working-tickets/`, unless intentionally substituting supplemental tickets into the active set) from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` (do not overwrite the framework lab's `README.md` with the draft staging `README.md` unless requested; remove the starter `tickets/01-getting-started/` folder if present). Note: `labctl validate` treats every immediate subfolder under `tickets/` as an active ticket module requiring `module.yaml`, so exclude `supplemental-tickets/` and `working-tickets/` when validating or promoting the live lab.
+   - Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` (leaving draft-only `README.md`, `supplemental-tickets/`, and `working-tickets/` in the staging directory unless intentionally substituting supplemental tickets into the active `tickets/` set; remove the starter `tickets/01-getting-started/` folder if present). Because `supplemental-tickets/` and `working-tickets/` sit outside `tickets/`, `labctl validate` runs directly against `lab-05-beyond-ingress-gateway-api-draft/` without extra exclusions.
    - Re-run `node cli/bin/labctl.js validate --dir labs/lab-05-beyond-ingress-gateway-api` and `node cli/bin/labctl.js test --dir labs/lab-05-beyond-ingress-gateway-api` from `f5-aw-lab-framework/`.
    - Optional packaging (from `f5-aw-lab-framework/`): `node cli/bin/labctl.js build --dir labs/lab-05-beyond-ingress-gateway-api` and `node cli/bin/labctl.js export-udf --dir labs/lab-05-beyond-ingress-gateway-api`.
 3. **Git & publishing restrictions inside `f5-aw-lab-framework/`:**

@@ -44,7 +44,7 @@ lab_info:
         - "<strong>Phase 1 (Tickets 01–02):</strong> Untangle Ingress sprawl at the BIG-IP CIS edge and establish role-separated Gateway API ownership with NGF."
         - "<strong>Phase 2 (Tickets 03–04):</strong> Bridge BIG-IP CIS and NGF via GatewayLink and execute portable zero-downtime canary cutovers."
         - "<strong>Phase 3 (Tickets 05–08):</strong> Enforce zero-trust end-to-end TLS, rapid post-Mythos NGINX/NGF CVE patching, rate limiting, and GitOps guardrails."
-        - "<strong>Phase 4 (Tickets 09–10):</strong> Optimize SSE LLM streaming, route across model tiers, and harden AI inference endpoints."
+        - "<strong>Phase 4 (Tickets 09–10):</strong> Optimize SSE LLM streaming, route via GAIE InferencePool + Endpoint Picker, and harden AI inference with rate limits and priority load shedding."
     - id: components
       title: "Lab Environment Components"
       components_table:
@@ -69,4 +69,4 @@ lab_info:
           - name: "AI RAG Application"
             ip: "https://{{ rag_host }}"
             credentials: "Namespace: {{ rag_namespace }}"
-            notes: "rag-web, rag-api (v1/v2), llm-fast, and llm-pro services"
+            notes: "rag-web, rag-api (v1/v2), vector-svc, and GAIE InferencePool (vllm-qwen3-32b + EPP)"

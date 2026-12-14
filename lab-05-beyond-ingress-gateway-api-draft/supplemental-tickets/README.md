@@ -2,7 +2,7 @@
 
 This directory holds **supplemental WAF-enabled tickets** (`6a`, `7a`, `8a`, `10a`) designed as optional drop-in variants or extensions for Scenarios `06`, `07`, `08`, and `10` when running **NGINX Gateway Fabric (NGF)** with **F5 WAF for NGINX** (formerly NGINX App Protect WAF).
 
-The primary 10-ticket lab in [`../`](../) remains untouched so the default open-source NGF + BIG-IP CIS delivery footprint is preserved.
+The primary 10-ticket lab in [`../tickets/`](../tickets/) remains untouched so the default open-source NGF + BIG-IP CIS delivery footprint is preserved.
 
 ---
 
@@ -19,7 +19,7 @@ The primary 10-ticket lab in [`../`](../) remains untouched so the default open-
 
 ## Infrastructure Prerequisites (Beyond `infrastructure-test.md`)
 
-Running `6a`, `7a`, `8a`, and `10a` live requires additional cluster setup beyond the open-source baseline in [`../../../infrastructure-test.md`](../../../infrastructure-test.md):
+Running `6a`, `7a`, `8a`, and `10a` live requires additional cluster setup beyond the open-source baseline in [`../../infrastructure-test.md`](../../infrastructure-test.md):
 
 1. **NGINX Plus + App Protect Data-Plane Image:** Built or entitled with `app-protect-module-plus` and valid subscription credentials.
 2. **NGF `NginxProxy` WAF Enabled:** `spec.waf.enable: true` (spawns `waf-enforcer` and `waf-config-mgr` sidecars per NGF data-plane pod; budget extra worker RAM/CPU).
@@ -29,4 +29,4 @@ Running `6a`, `7a`, `8a`, and `10a` live requires additional cluster setup beyon
 
 ## Validating or Previewing Supplemental Tickets
 
-You can validate these tickets independently without altering the main lab manifest by checking them with a temporary `tickets_dir` or swapping them into `tickets/` when building a WAF-enabled Lab 5 edition. Because `f5-aw-lab-framework` expects every immediate subdirectory under `tickets/` to contain a `module.yaml`, exclude `supplemental-tickets/` (and `working-tickets/`) when promoting `tickets/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`.
+You can validate these tickets independently without altering the main lab manifest by checking them with a temporary `tickets_dir` or swapping them into `tickets/` when building a WAF-enabled Lab 5 edition. Because `supplemental-tickets/` (and `working-tickets/`) now sit outside `tickets/` at the draft root, `labctl validate` runs directly on `lab-05-beyond-ingress-gateway-api-draft/` without extra exclusions; leave `supplemental-tickets/` and `working-tickets/` out when promoting `tickets/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`.

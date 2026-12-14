@@ -1,8 +1,8 @@
 title: "Ticket 09: AI-Aware Traffic Routing & Streaming Optimization with NGINX Gateway Fabric"
 estimated_minutes: 10
 business_context: |
-  Persona: AI Engineer. The RAG app serves llm-fast and llm-pro models plus SSE streaming (/api/v1/stream). Default proxy buffering/timeouts stall SSE streams, all queries hit llm-fast, and concurrent bursts suffer connection setup latency.
+  Persona: AI Engineer. The RAG app serves SSE streaming (/api/v1/stream) and LLM completions (/v1/completions) across simulated vLLM pods. Default proxy buffering/timeouts stall SSE streams, plain Service load balancing ignores prompt prefix caches and overloaded GPU pods, and concurrent bursts suffer connection setup latency.
 key_learnings:
   - Eliminate SSE token-streaming stalls and 60s timeouts with NGF ProxySettingsPolicy
-  - Route X-Model-Tier: pro to llm-pro (or InferencePool) and default queries to llm-fast
+  - Replace round-robin Service routing with GAIE InferencePool + Endpoint Picker (prefix-cache and load-aware pod selection)
   - Tune upstream keepalives via UpstreamSettingsPolicy for low-TTFT concurrency

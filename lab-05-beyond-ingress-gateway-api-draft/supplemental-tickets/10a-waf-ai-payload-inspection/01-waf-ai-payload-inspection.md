@@ -17,7 +17,7 @@ source: GPU Inference & AppSec Telemetry
 
 ## Situation
 
-Size bounds (`ClientSettingsPolicy`) and request rates (`RateLimitPolicy`) are blind to payload *content*. Layering **F5 WAF for NGINX (`WAFPolicy`)** onto the AI inference `HTTPRoute` blocks malformed JSON and L7 exploits at NGF before GPU pods ever see them—but LLM prompts frequently contain technical text (quotes, SQL examples, Markdown) that can trigger overly broad signatures. You must deploy an AI-tuned `WAFPolicy` alongside `ClientSettingsPolicy`, tiered `RateLimitPolicy`, and external `/v1/models/internal` isolation.
+Size bounds (`ClientSettingsPolicy`) and request rates (`RateLimitPolicy`) are blind to payload *content*. Layering **F5 WAF for NGINX (`WAFPolicy`)** onto the AI inference `HTTPRoute` blocks malformed JSON and L7 exploits at NGF before `endpoint-picker-shim`, the GAIE Endpoint Picker, or GPU (`vllm-sim`) pods ever see them—but LLM prompts frequently contain technical text (quotes, SQL examples, Markdown) that can trigger overly broad signatures. You must deploy an AI-tuned `WAFPolicy` alongside `ClientSettingsPolicy`, tiered `RateLimitPolicy` / `InferenceObjective` priority controls, and external `/v1/models/internal` isolation.
 
 ## Mission Goals
 

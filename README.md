@@ -25,21 +25,21 @@ Authoring, review, and presentation workspace for **F5 AppWorld FY27 Lab 5**:
 │       ├── Lab Development Framework Requirements FY27.docx
 │       └── lab_framework_onboard.md
 ├── lab-05-beyond-ingress-gateway-api-draft/   # Active Lab 5 staging directory (10 tickets + manifest)
+│   ├── README.md                              # Staging overview & promotion instructions
 │   ├── lab.yaml                               # Lab manifest, components, scoring, and UDF telemetry
 │   ├── dev-context.yaml                       # Non-secret local template variable overrides
 │   ├── assets/                                # Lab diagrams and static media
-│   └── tickets/
-│       ├── wording.yaml                       # UI branding, sidebar labels, /summary, and /info tables
-│       ├── ANSWER_KEY.md                      # Complete instructor answer key & hints guide
-│       ├── 01-cis-ingress-sprawl/ ... 10-ai-inference-hardening/
-│       ├── supplemental-tickets/              # Optional F5 WAF for NGINX ticket variants (6a, 7a, 8a, 10a)
-│       └── working-tickets/                   # Sandbox / ideation area for new ticket ideas & WIP scenarios
+│   ├── tickets/                               # Active 10-ticket baseline (validated directly by labctl)
+│   │   ├── wording.yaml                       # UI branding, sidebar labels, /summary, and /info tables
+│   │   ├── ANSWER_KEY.md                      # Complete instructor answer key & hints guide
+│   │   └── 01-cis-ingress-sprawl/ ... 10-ai-inference-hardening/
+│   ├── supplemental-tickets/                  # Optional F5 WAF for NGINX ticket variants (6a, 7a, 8a, 10a)
+│   └── working-tickets/                       # Sandbox / ideation area for new ticket ideas & WIP scenarios
 ├── presentations/                             # Output directory for generated Lab 5 PowerPoint decks
+│   └── Lab05-Beyond-Ingress-Briefing-Draft.pptx
 └── templates/
-    └── powerpoint/                            # Approved F5 corporate templates & icon library (read-only)
-        ├── F5-Template-Starter-FY27-Q1.potx
-        ├── F5-Template-Supplement-FY27-Q1.potx
-        └── F5-consolidated-icon-library-FY26Q4.pptx
+    └── powerpoint/                            # Approved F5 corporate templates (read-only)
+        └── AppWorld-2027-Template-with-Supplemental.potx
 ```
 
 > **Ignored local directories:** Per `.gitignore`, the upstream framework repository (`f5-aw-lab-framework/`) and local editor/tooling files are intentionally excluded from this repository so upstream framework code is never pushed here.
@@ -83,17 +83,17 @@ To propose a new ticket, update an existing scenario, or report a ticket fix, us
   - **30 points per ticket** (3 × 10-point `:::test` checks) × 10 tickets = **300 points** + **10-point completion bonus** (`scoring.completion_bonus: 10`) = **310 max points**.
   - Every `:::test` block includes two progressive hints: Hint 1 (`penalty: 2` → 8 pts) as a light conceptual nudge, and Hint 2 (`penalty: 3` → 5 pts) with targeted direction.
   - **No UI screenshots in hints.**
-  - Keep `tickets/ANSWER_KEY.md` synchronized whenever ticket questions, answers, or hints change (and `tickets/supplemental-tickets/ANSWER_KEY.md` for supplemental WAF variants).
+  - Keep `tickets/ANSWER_KEY.md` synchronized whenever ticket questions, answers, or hints change (and `supplemental-tickets/ANSWER_KEY.md` for supplemental WAF variants).
 - **Supplemental & working ticket folders:**
-  - `tickets/supplemental-tickets/` contains optional **F5 WAF for NGINX** ticket variants (`6a`, `7a`, `8a`, `10a`) that extend/replace Scenarios `06`, `07`, `08`, and `10` when NGINX Plus + App Protect WAF sidecars are deployed.
-  - `tickets/working-tickets/` is a staging sandbox for new ticket ideas or experimental scenarios before they are finalized.
-  - Because `labctl validate` treats every immediate subfolder under `tickets/` as an active ticket requiring `module.yaml`, exclude `supplemental-tickets/` and `working-tickets/` when validating or promoting the production ticket set.
+  - `lab-05-beyond-ingress-gateway-api-draft/supplemental-tickets/` contains optional **F5 WAF for NGINX** ticket variants (`6a`, `7a`, `8a`, `10a`) that extend/replace Scenarios `06`, `07`, `08`, and `10` when NGINX Plus + App Protect WAF sidecars are deployed.
+  - `lab-05-beyond-ingress-gateway-api-draft/working-tickets/` is a staging sandbox for new ticket ideas or experimental scenarios before they are finalized.
+  - Both folders sit directly under `lab-05-beyond-ingress-gateway-api-draft/` (outside `tickets/`), so `labctl validate` runs cleanly against the draft without extra exclusions. Do not copy `supplemental-tickets/` or `working-tickets/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` when promoting the production ticket set.
 - **Secrets & telemetry safety:**
   - Never commit passwords, API tokens, private keys, or cloud credentials into YAML or Markdown.
   - Preserve the `telemetry` keys (`enabled`, `bucket`, `lab_name: aw27lab05gatewayapi`, `user_prefix: ANVIL`, `progress_metric`, `heartbeat_interval_sec`) in `lab.yaml`.
 
 ### 2. Presentations & Reference Materials
-- **Corporate templates (`templates/powerpoint/`):** Treat as **read-only** base templates and icon libraries. Never overwrite or delete them.
+- **Corporate templates (`templates/powerpoint/`):** Treat as **read-only** base templates (e.g., `AppWorld-2027-Template-with-Supplemental.potx`). Never overwrite or delete them.
 - **Generated decks (`presentations/`):** Save all generated or edited Lab 5 PowerPoint decks here.
 - **Reference & archive docs (`docs/reference/`, `docs/lab-05/archive/`):** Keep intact as read-only governance and historical records.
 
@@ -128,6 +128,6 @@ node cli/bin/labctl.js serve --no-docker --dir ../lab-05-beyond-ingress-gateway-
 For standing up the complete three-plane environment (BIG-IP VE + Kubernetes cluster with legacy NGINX Ingress Controller and NGINX Gateway Fabric + Jump Host/Lab Runner) used across Tickets `01`–`10`, follow **[`infrastructure-test.md`](infrastructure-test.md)**. It documents VM sizing, required product versions, iRules, Helm installs, workload manifests, and gotchas.
 
 ### Promoting Approved Changes
-1. Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` (excluding `tickets/supplemental-tickets/` and `tickets/working-tickets/`) from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`.
+1. Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` (leaving draft-only `README.md`, `supplemental-tickets/`, and `working-tickets/` in the staging directory).
 2. Re-run `labctl validate` and `labctl test` against `labs/lab-05-beyond-ingress-gateway-api`.
 3. Confirm `git status` inside `f5-aw-lab-framework/` shows modifications **only** under `labs/lab-05-beyond-ingress-gateway-api/` before committing or opening a PR upstream.

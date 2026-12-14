@@ -20,6 +20,10 @@ Three high-severity findings block production go-live:
 
 Even with perimeter TLS on BIG-IP, leaving internal administrative paths attached to public `HTTPRoute` definitions and running plaintext or unverified hops inside the cluster violates zero-trust standards. You must secure the path from external edge through NGF all the way to the RAG backend pods.
 
+:::note
+**AI Inference Tie-In:** The same `BackendTLSPolicy` mechanism applies when NGF's `endpoint-picker-shim` connects over TLS to a Gateway API Inference Extension Endpoint Picker (`EPP`) Service—attaching a `BackendTLSPolicy` to the EPP Service eliminates unverified TLS warnings in zero-trust AI clusters.
+:::
+
 ## Mission Goals
 
 1. **Isolate Administrative Routes:** Remove `/admin/reindex` from the external `Gateway` / `HTTPRoute` surface so external callers receive `403` or `404`, while internal cluster callers can still access `/admin/reindex`.

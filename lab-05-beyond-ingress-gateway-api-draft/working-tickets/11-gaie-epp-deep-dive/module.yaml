@@ -1,0 +1,8 @@
+title: "Ticket 11: Tuning GAIE Endpoint Picker Scorers, Telemetry, and Canary InferencePools"
+estimated_minutes: 10
+business_context: |
+  Persona: AI Engineer. With GAIE InferencePool routing live in rag-app, leadership wants quantitative proof of prefix-cache hit rates, control over Endpoint Picker (EPP) scorer weights, and a zero-downtime 80/20 canary rollout to vllm-qwen3-32b-v2 without modifying BIG-IP CIS.
+key_learnings:
+  - Tune EndpointPickerConfig scorer weights (queue, KV-cache, prefix-cache) while retaining required metrics plugins
+  - Enable authenticated EPP Prometheus metrics scraping (system:auth-delegator) to observe queue depth and prefix-cache hit ratio
+  - Execute an 80/20 weighted InferencePool canary rollout across two independent Endpoint Pickers

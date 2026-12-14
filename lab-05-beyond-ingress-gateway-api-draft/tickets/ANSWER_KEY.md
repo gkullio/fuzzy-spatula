@@ -47,10 +47,10 @@
 | | Q2: `ReferenceGrant` target namespace | MC | 2 (-2 pt, -3 pt) | Option 2: `In rag-shared (the target Service's namespace)` | 10 |
 | | Q3: Condition transitioning to `True` | Free-Resp | 2 (-2 pt, -3 pt) | Keywords (min 1): `ResolvedRefs` | 10 |
 | **09 – AI Routing & Streaming** | Q1: Proxy changes for SSE streaming | Checklist | 2 (-2 pt, -3 pt) | Options 1, 2: Disable upstream response buffering, extend upstream read timeout past 60s | 10 |
-| | Q2: Header/value routing to `llm-pro` | Free-Resp | 2 (-2 pt, -3 pt) | Keywords (min 2): `X-Model-Tier`, `pro` | 10 |
+| | Q2: GAIE `backendRef` kind for inference | Free-Resp | 2 (-2 pt, -3 pt) | Keywords (min 1): `InferencePool` | 10 |
 | | Q3: Upstream keepalive pooling CRD | MC | 2 (-2 pt, -3 pt) | Option 2: `UpstreamSettingsPolicy` | 10 |
 | **10 – AI Inference Hardening** | Q1: Policy rejecting 2 MB prompts (`413`) | MC | 2 (-2 pt, -3 pt) | Option 2: `ClientSettingsPolicy (body.maxSize)` | 10 |
-| | Q2: Tiered `llm-pro` rate-limit structure | Free-Resp | 2 (-2 pt, -3 pt) | Keywords (min 2): `HTTPRoute`, `llm-pro`, `RateLimitPolicy` | 10 |
+| | Q2: GAIE priority & shedding mode | Free-Resp | 2 (-2 pt, -3 pt) | Keywords (min 2): `InferenceObjective`, `FailClose` | 10 |
 | | Q3: Verifying internal lock & 413 cutoff | Checklist | 2 (-2 pt, -3 pt) | Options 1, 2: External `/v1/models/internal` returns `403`/`404`, backend LLM pod logs show zero entries on 2 MB `413` | 10 |
 
 ---
@@ -388,12 +388,12 @@
   * **Explanation**: Disabling response buffering delivers tokens immediately (low TTFT), and extending read timeouts prevents 504 errors on long generations.
 
 * **Test 2 (Free-response — 10 pts)**:
-  * **Question**: *Goal 2 — In your `/api/v1/chat` `HTTPRoute` (or NGF Inference routing), which request header and value routes complex reasoning queries to `llm-pro` instead of `llm-fast`?*
-  * **Accepted Keywords** (`min_keywords: 2`): `X-Model-Tier`, `pro`
+  * **Question**: *Goal 2 — Which Kubernetes Gateway API Inference Extension `backendRef` kind (paired with NGF's `endpoint-picker-shim` and Endpoint Picker) replaces a plain `Service` so `/v1/completions` routes using prompt prefix cache, queue depth, and KV-cache metrics?*
+  * **Accepted Keywords** (`min_keywords: 1`): `InferencePool`
   * **Hints**:
-    - **Hint 1** (-2 pts): Inspect the `matches[].headers` rule needed on `/api/v1/chat` to distinguish reasoning requests from standard Q&A.
-    - **Hint 2** (-3 pts): Match exact header `X-Model-Tier: pro` to `llm-pro`, leaving the unmatched `/api/v1/chat` rule to target `llm-fast`.
-  * **Explanation**: Matching `X-Model-Tier: pro` in `HTTPRoute` cleanly directs reasoning workloads to `llm-pro` while defaulting standard traffic to `llm-fast`.
+    - **Hint 1** (-2 pts): Check the GAIE `inference.networking.k8s.io/v1` resource kind referenced in `HTTPRoute.spec.rules[].backendRefs[]`.
+    - **Hint 2** (-3 pts): Target `kind: InferencePool` (`group: inference.networking.k8s.io`, `name: vllm-qwen3-32b`) instead of a plain `Service`.
+  * **Explanation**: Pointing an `HTTPRoute` at an `InferencePool` lets NGF query the Endpoint Picker (EPP) over gRPC (`endpoint-picker-shim`) to stick shared prompt prefixes and route around overloaded pods.
 
 * **Test 3 (Multiple-choice — 10 pts)**:
   * **Question**: *Goal 3 — Which NGF policy CRD tunes persistent upstream connection pooling (`keepalive`) between NGINX data-plane pods and backend LLM services?*
@@ -404,11 +404,11 @@
   * **Explanation**: `UpstreamSettingsPolicy` configures upstream connection reuse (`keepalive`), reducing handshake overhead and improving TTFT under concurrent load.
 
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
-  * **Title**: *Check Your Work — AI Streaming & Model Routing*
+  * **Title**: *Check Your Work — AI Streaming & Inference-Aware Routing*
   * **Checks**:
     1. `sse-stream-unbuffered` (`pass`): SSE stream at `/api/v1/stream` delivers TTFT < 2s and completes past 65s without `504`.
-    2. `model-tier-routing` (`llm-pro/llm-fast`): `X-Model-Tier: pro` routes to `llm-pro` and default `/api/v1/chat` hits `llm-fast`.
-    3. `ngf-ai-policies-accepted` (`True`): `ProxySettingsPolicy` and `UpstreamSettingsPolicy` report `Accepted=True` under 20-request concurrency.
+    2. `inferencepool-prefix-hotpod` (`pass`): Shared-prefix prompts stick to one `X-Inference-Pod` and overloaded hot pod receives 0 requests via `InferencePool`.
+    3. `ngf-ai-policies-accepted` (`True`): `InferencePool`, `ProxySettingsPolicy`, and `UpstreamSettingsPolicy` report `Accepted=True` under concurrency.
 
 ---
 
@@ -417,20 +417,20 @@
 > **Persona**: AI Engineer
 
 * **Test 1 (Multiple-choice — 10 pts)**:
-  * **Question**: *Goal 1 — Which NGF policy resource rejects oversized 2 MB prompt payloads with `413 Payload Too Large` at the NGINX proxy layer before touching GPU pods?*
+  * **Question**: *Goal 1 — Which NGF policy resource rejects oversized 2 MB prompt payloads with `413 Payload Too Large` at the NGINX proxy layer before touching the Endpoint Picker or GPU pods?*
   * **Answer Key / Correct Value**: Index `1` (`ClientSettingsPolicy (body.maxSize)`)
   * **Hints**:
     - **Hint 1** (-2 pts): Think about which NGF policy governs client-to-proxy request limits such as maximum request body size.
     - **Hint 2** (-3 pts): Use `ClientSettingsPolicy` with `spec.body.maxSize` (e.g. `128k`) attached to the inference `Gateway` or `HTTPRoute`.
-  * **Explanation**: `ClientSettingsPolicy` enforces `client_max_body_size` inside NGINX so oversized payloads return `413` before hitting GPU workers.
+  * **Explanation**: `ClientSettingsPolicy` enforces `client_max_body_size` inside NGINX so oversized payloads return `413` before hitting `endpoint-picker-shim`, the EPP, or GPU workers.
 
 * **Test 2 (Free-response — 10 pts)**:
-  * **Question**: *Goal 2 — How should `RateLimitPolicy` attachments be structured so `llm-pro` (`X-Model-Tier: pro`) enforces a stricter burst ceiling (`429`) than `llm-fast` (`200`)?*
-  * **Accepted Keywords** (`min_keywords: 2`): `HTTPRoute`, `llm-pro`, `RateLimitPolicy`
+  * **Question**: *Goal 2 — Alongside route-scoped `RateLimitPolicy`, which GAIE resource kind defines `premium` (`priority: 10`) vs. sheddable `batch` (`priority: -10`) traffic, and which `InferencePool` `failureMode` enforces dropping sheddable requests instead of falling back to round-robin?*
+  * **Accepted Keywords** (`min_keywords: 2`): `InferenceObjective`, `FailClose`
   * **Hints**:
-    - **Hint 1** (-2 pts): Consider attaching separate rate-limit policies per route/tier rather than a single global policy.
-    - **Hint 2** (-3 pts): Target a dedicated `RateLimitPolicy` with tighter request thresholds specifically at the `llm-pro` `HTTPRoute` (separate from `llm-fast`).
-  * **Explanation**: Separate `HTTPRoute`-targeted `RateLimitPolicy` objects let AI teams protect scarce `llm-pro` GPUs without throttling high-throughput `llm-fast` requests.
+    - **Hint 1** (-2 pts): Check the GAIE CRD targeted by the `x-gateway-inference-objective` header, and compare `FailOpen` vs. `FailClose` under `InferencePool.spec.endpointPickerRef`.
+    - **Hint 2** (-3 pts): Create `InferenceObjective` resources for `premium` (`10`) and `batch` (`-10`), and set `failureMode: FailClose` on the `InferencePool` so NGINX does not fall back to `random two least_conn`.
+  * **Explanation**: `InferenceObjective` assigns priority so the EPP sheds negative-priority `batch` requests during saturation, and `failureMode: FailClose` stops NGINX from falling back to its default pool upstream.
 
 * **Test 3 (Checklist — 10 pts)**:
   * **Question**: *Goal 3 — Which two actions verify that `/v1/models/internal` is properly protected and oversized prompts never reach the GPU pod? (Select 2)*
@@ -443,8 +443,8 @@
   * **Explanation**: True edge/fabric enforcement blocks internal paths externally and rejects oversized payloads at NGF before the LLM pod logs a request.
 
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
-  * **Title**: *Check Your Work — AI Inference Hardening*
+  * **Title**: *Check Your Work — AI Inference Hardening & Load Shedding*
   * **Checks**:
-    1. `ai-valid-2kb-200` (`200`): Valid 2 KB prompt to `/api/v1/chat` returns HTTP `200`.
-    2. `ai-oversized-413` (`413`): 2 MB payload returns HTTP `413` at NGF with zero backend LLM pod log entries.
-    3. `ai-pro-429-internal-blocked` (`pass`): 15-request burst to `llm-pro` triggers `429` while `llm-fast` stays `200`, and `/v1/models/internal` returns `403`/`404`.
+    1. `ai-valid-200-oversized-413` (`200/413`): Valid 2 KB prompt returns HTTP `200` and 2 MB payload returns HTTP `413` with zero model pod log entries.
+    2. `ai-ratelimit-and-load-shedding` (`pass`): Burst requests trigger `429` via `RateLimitPolicy` and saturated pool drops `batch` `InferenceObjective` (`FailClose`) while `premium` returns `200`.
+    3. `ai-internal-models-blocked` (`403/404`): External curl to `/v1/models/internal` returns `403` or `404`.
