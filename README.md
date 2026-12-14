@@ -31,7 +31,9 @@ Authoring, review, and presentation workspace for **F5 AppWorld FY27 Lab 5**:
 │   └── tickets/
 │       ├── wording.yaml                       # UI branding, sidebar labels, /summary, and /info tables
 │       ├── ANSWER_KEY.md                      # Complete instructor answer key & hints guide
-│       └── 01-cis-ingress-sprawl/ ... 10-ai-inference-hardening/
+│       ├── 01-cis-ingress-sprawl/ ... 10-ai-inference-hardening/
+│       ├── supplemental-tickets/              # Optional F5 WAF for NGINX ticket variants (6a, 7a, 8a, 10a)
+│       └── working-tickets/                   # Sandbox / ideation area for new ticket ideas & WIP scenarios
 ├── presentations/                             # Output directory for generated Lab 5 PowerPoint decks
 └── templates/
     └── powerpoint/                            # Approved F5 corporate templates & icon library (read-only)
@@ -81,7 +83,11 @@ To propose a new ticket, update an existing scenario, or report a ticket fix, us
   - **30 points per ticket** (3 × 10-point `:::test` checks) × 10 tickets = **300 points** + **10-point completion bonus** (`scoring.completion_bonus: 10`) = **310 max points**.
   - Every `:::test` block includes two progressive hints: Hint 1 (`penalty: 2` → 8 pts) as a light conceptual nudge, and Hint 2 (`penalty: 3` → 5 pts) with targeted direction.
   - **No UI screenshots in hints.**
-  - Keep `tickets/ANSWER_KEY.md` synchronized whenever ticket questions, answers, or hints change.
+  - Keep `tickets/ANSWER_KEY.md` synchronized whenever ticket questions, answers, or hints change (and `tickets/supplemental-tickets/ANSWER_KEY.md` for supplemental WAF variants).
+- **Supplemental & working ticket folders:**
+  - `tickets/supplemental-tickets/` contains optional **F5 WAF for NGINX** ticket variants (`6a`, `7a`, `8a`, `10a`) that extend/replace Scenarios `06`, `07`, `08`, and `10` when NGINX Plus + App Protect WAF sidecars are deployed.
+  - `tickets/working-tickets/` is a staging sandbox for new ticket ideas or experimental scenarios before they are finalized.
+  - Because `labctl validate` treats every immediate subfolder under `tickets/` as an active ticket requiring `module.yaml`, exclude `supplemental-tickets/` and `working-tickets/` when validating or promoting the production ticket set.
 - **Secrets & telemetry safety:**
   - Never commit passwords, API tokens, private keys, or cloud credentials into YAML or Markdown.
   - Preserve the `telemetry` keys (`enabled`, `bucket`, `lab_name: aw27lab05gatewayapi`, `user_prefix: ANVIL`, `progress_metric`, `heartbeat_interval_sec`) in `lab.yaml`.
@@ -122,6 +128,6 @@ node cli/bin/labctl.js serve --no-docker --dir ../lab-05-beyond-ingress-gateway-
 For standing up the complete three-plane environment (BIG-IP VE + Kubernetes cluster with legacy NGINX Ingress Controller and NGINX Gateway Fabric + Jump Host/Lab Runner) used across Tickets `01`–`10`, follow **[`infrastructure-test.md`](infrastructure-test.md)**. It documents VM sizing, required product versions, iRules, Helm installs, workload manifests, and gotchas.
 
 ### Promoting Approved Changes
-1. Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`.
+1. Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` (excluding `tickets/supplemental-tickets/` and `tickets/working-tickets/`) from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`.
 2. Re-run `labctl validate` and `labctl test` against `labs/lab-05-beyond-ingress-gateway-api`.
 3. Confirm `git status` inside `f5-aw-lab-framework/` shows modifications **only** under `labs/lab-05-beyond-ingress-gateway-api/` before committing or opening a PR upstream.

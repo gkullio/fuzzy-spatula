@@ -1,0 +1,8 @@
+title: "Ticket 6a: Virtual Patching & Multi-Container Upgrades with F5 WAF for NGINX"
+estimated_minutes: 10
+business_context: |
+  Persona: DevSecOps Engineer. In a post-Mythos threat landscape, a critical HTTP/2 and L7 request-smuggling CVE requires immediate mitigation. You must apply an emergency NGF WAFPolicy virtual patch and coordinate a zero-downtime rolling upgrade across NGINX Plus, waf-enforcer, and waf-config-mgr sidecars behind BIG-IP CIS.
+key_learnings:
+  - Audit NGF control-plane, NGINX Plus data-plane, and WAF sidecar (waf-enforcer, waf-config-mgr) image tags
+  - Attach a pre-compiled WAFPolicy virtual patch to immediately block the exploit vector before pod replacement
+  - Harden multi-container readiness/drain timing with BIG-IP CIS /nginx-ready probes for zero 5xx drops during upgrade

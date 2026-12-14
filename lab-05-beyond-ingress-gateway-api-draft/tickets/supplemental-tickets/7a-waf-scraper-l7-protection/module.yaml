@@ -1,0 +1,8 @@
+title: "Ticket 7a: Replacing Brittle Snippets with F5 WAF for NGINX Against Scrapers & L7 Attacks"
+estimated_minutes: 9
+business_context: |
+  Persona: SecOps Engineer. Automated scrapers and L7 injection probes are hitting /api/v1/query. Instead of maintaining fragile SnippetsFilter regexes, you must attach a declarative NGF WAFPolicy alongside a client-IP-keyed RateLimitPolicy while preserving legitimate RAG traffic and static /rag assets.
+key_learnings:
+  - Replace raw SnippetsFilter user-agent blocks with a declarative NGF WAFPolicy attached to the API route
+  - Enforce L7 OWASP attack and bot/scraper blocking (403) while logging real client IPs preserved via NginxProxy
+  - Pair WAFPolicy with route-scoped RateLimitPolicy (429) without impacting static /rag assets or legitimate clients

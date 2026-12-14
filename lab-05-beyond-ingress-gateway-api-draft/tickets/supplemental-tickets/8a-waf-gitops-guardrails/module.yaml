@@ -1,0 +1,8 @@
+title: "Ticket 8a: Enforcing GitOps Policy-as-Code Guardrails for WAFPolicy & Gateway API"
+estimated_minutes: 9
+business_context: |
+  Persona: DevSecOps Engineer. A staging GitOps PR attempted to weaken WAF protection with a transparent-only bundle, attach an unapproved policy source, and introduce wildcard hostnames without a ReferenceGrant. You must remediate the PR and prove policy-as-code enforcement.
+key_learnings:
+  - Remediate unsafe WAFPolicy settings (transparent bypasses, untrusted bundle sources) alongside Gateway API defects
+  - Enforce least-privilege cross-namespace ReferenceGrant and Gateway-to-HTTPRoute WAF inheritance boundaries
+  - Validate negative WAF and Gateway API test fixtures fail CI checks while compliant manifests reconcile cleanly

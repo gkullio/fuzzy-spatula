@@ -1,0 +1,8 @@
+title: "Ticket 10a: Inspecting AI Prompts & Protecting RAG Inference with F5 WAF for NGINX"
+estimated_minutes: 10
+business_context: |
+  Persona: AI Engineer. Size limits and rate limits stop oversized prompts, but attackers are sending malformed JSON, XSS/SQLi payloads, and injection probes inside valid 2 KB requests to /api/v1/chat. You must pair ClientSettingsPolicy and RateLimitPolicy with an AI-tuned WAFPolicy while avoiding false positives on legitimate RAG code queries and SSE streams.
+key_learnings:
+  - Combine ClientSettingsPolicy (413) and tiered RateLimitPolicy (429) with L7 WAFPolicy inspection (403)
+  - Block malformed JSON and attack payloads at NGF before GPU inference pods log or process them
+  - Tune WAF policy scope and exclusions so benign RAG prompts and SSE /api/v1/stream traffic stay unaffected
