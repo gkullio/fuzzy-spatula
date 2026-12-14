@@ -184,12 +184,14 @@ kubectl kustomize "https://github.com/nginx/nginx-gateway-fabric/config/crd/gate
 kubectl apply -f https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/download/v1.5.0/manifests.yaml
 ```
 
-2. **Create `ngf-values.yaml`** (critical flags: `externalLoadBalancer.enable=true`, `snippets.enable=true`, `gwAPIExperimentalFeatures.enable=true`):
+2. **Create `ngf-values.yaml`** (critical flags: `externalLoadBalancer.enable=true`, `snippets.enable=true`, `gwAPIExperimentalFeatures.enable=true`, `gwAPIInferenceExtension.enable=true`):
 
 ```yaml
 nginxGateway:
   gatewayClassName: nginx
   gwAPIExperimentalFeatures:
+    enable: true
+  gwAPIInferenceExtension:
     enable: true
   externalLoadBalancer:
     enable: true
@@ -290,9 +292,10 @@ To satisfy every `curl` and `kubectl` verification across Tickets 01–10 withou
 Deploy the GPU-free vLLM simulator pool, hot pod, and GAIE `InferencePool` + Endpoint Picker (`EPP`) into `rag-app` (reusing [`f5windswept/nginx-gateway-fabric-inference-lab`](https://github.com/f5windswept/nginx-gateway-fabric-inference-lab) workloads behind `rag-gateway` instead of `0.gateway.yaml`):
 
 ```bash
-# Deploy 3 healthy vllm-sim pods + 1 overloaded hot pod into rag-app
+# Deploy 3 healthy vllm-sim pods + 1 overloaded hot pod + plain baseline Service into rag-app
 kubectl apply -n rag-app -f https://raw.githubusercontent.com/kubernetes-sigs/gateway-api-inference-extension/refs/tags/v1.5.0/config/manifests/vllm/sim-deployment.yaml
 kubectl apply -n rag-app -f https://raw.githubusercontent.com/f5windswept/nginx-gateway-fabric-inference-lab/main/4.sim-hot-pod.yaml
+kubectl apply -n rag-app -f https://raw.githubusercontent.com/f5windswept/nginx-gateway-fabric-inference-lab/main/2.service-baseline.yaml
 
 # Deploy InferencePool + Endpoint Picker (EPP) into rag-app
 helm install vllm-qwen3-32b \
@@ -302,7 +305,7 @@ helm install vllm-qwen3-32b \
   -f https://raw.githubusercontent.com/f5windswept/nginx-gateway-fabric-inference-lab/main/values/epp-default.yaml
 ```
 
-*(Note: when applying `5.epp-metrics-rbac.yaml` for Working Ticket 11, update `namespace: default` on the `ClusterRoleBinding` subjects to `namespace: rag-app`. Also, per Ticket 05's tie-in, you can optionally attach a `BackendTLSPolicy` to `Service/vllm-qwen3-32b-epp` to remove the `endpoint-picker-shim` TLS verification skip log.)*
+*(Note: Keep `4.sim-hot-pod.yaml` running through Ticket 10 so `InferencePool` saturation triggers `InferenceObjective` `batch` load shedding under `FailClose`. When applying `5.epp-metrics-rbac.yaml` for Working Ticket 11, update `namespace: default` on the `ClusterRoleBinding` subjects to `namespace: rag-app`. Also, per Ticket 05's tie-in, you can optionally attach a `BackendTLSPolicy` to `Service/vllm-qwen3-32b-epp` to remove the `endpoint-picker-shim` TLS verification skip log.)*
 
 ---
 
@@ -437,7 +440,7 @@ spec:
       - /Common/Proxy_Protocol_iRule
 ```
 
-*(Delete/retire the Ticket 01 `VirtualServer` `rag-legacy-vs` when activating GatewayLink on VIP `10.1.10.50` so CIS does not report duplicate VIP ownership.)*
+*(Delete/retire the Ticket 01 `VirtualServer` `rag-legacy-vs` when activating GatewayLink on VIP `10.1.10.50` so CIS does not report duplicate VIP ownership. Also omit `serverSSLs` when starting Ticket 03 if staging the unencrypted BIG-IP -> NGF baseline that students remediate in Ticket 05.)*
 
 #### 7C. Tickets 04, 05, 07, 08, 09, 10: NGF & Gateway API Policy Manifests
 
@@ -498,6 +501,8 @@ spec:
         name: rag-backend-ca
 ```
 
+*(Keep `/admin/reindex` off any `HTTPRoute` attached to `rag-gateway`; expose it only internally via `Service/rag-backend` or a separate internal-only `Gateway` listener.)*
+
 3. **Ticket 07 — `RateLimitPolicy` (route-scoped, real client IP) + `SnippetsFilter` (`rag-scraper/1.0` -> `403`)**:
 
 ```yaml
@@ -555,9 +560,26 @@ spec:
       name: vector-svc
 ```
 
-5. **Ticket 09 — AI Streaming, `InferencePool` Routing & Pooling (`ProxySettingsPolicy` + `HTTPRoute` + `UpstreamSettingsPolicy`)**:
+5. **Ticket 09 — AI Streaming, `InferencePool` Routing & Pooling (`HTTPRoute` + `ProxySettingsPolicy` + `UpstreamSettingsPolicy`)**:
 
 ```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rag-llm-stream
+  namespace: rag-app
+spec:
+  parentRefs:
+    - name: rag-gateway
+      namespace: nginx-gateway
+  hostnames: ["rag.appworld.example"]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /api/v1/stream }
+      backendRefs:
+        - name: rag-stream
+          port: 80
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -610,6 +632,9 @@ metadata:
   namespace: rag-app
 spec:
   targetRefs:
+    - group: ""
+      kind: Service
+      name: rag-stream
     - group: ""
       kind: Service
       name: vllm-qwen3-32b-rr
@@ -683,7 +708,7 @@ spec:
 
 To make Tickets 06 and 08 runnable on the Jump Host, also provision:
 1. **Ticket 06 (Post-Mythos CVE Upgrade):**
-   - Pre-cached/reachable patched NGF Helm chart & container images (e.g., upgrading from `v2.7.0` to `v2.9.1`).
+   - Pre-cached/reachable patched NGF Helm chart & container images (e.g., upgrading from `v2.8.0` to `v2.9.1`).
    - A `PodDisruptionBudget` template + `terminationGracePeriodSeconds: 30` / `preStop` sleep longer than BIG-IP's 5s `/nginx-ready` probe interval.
    - A background `curl` loop script (`while true; do curl -sk -o /dev/null -w "%{http_code}\n" https://10.1.10.50/rag/health; sleep 0.2; done`) and a simulated malformed HTTP/2 / header CVE probe script.
 2. **Ticket 08 (GitOps Policy-as-Code Workspace):**
@@ -709,8 +734,8 @@ node cli/bin/labctl.js serve --no-docker --dir ../lab-05-beyond-ingress-gateway-
 
 ## 4. Key Gotchas to Watch Out For
 
-1. **NGF Version Floor (`>= 2.7.0`):** `ExternalLoadBalancer` (`gatewayLink`) was introduced in **NGF 2.7.0**; older NGF 1.x releases do not support it.
-2. **Helm Feature Flags:** Both `nginxGateway.externalLoadBalancer.enable=true` and `nginxGateway.snippets.enable=true` (and `gwAPIExperimentalFeatures.enable=true` if needed for experimental CRDs) **must** be enabled on the NGF Helm release—otherwise `ExternalLoadBalancer` and `SnippetsFilter` will be ignored or rejected.
+1. **NGF Version Floor (`>= 2.7.0` / `>= 2.8.0` for GAIE):** `ExternalLoadBalancer` (`gatewayLink`) was introduced in **NGF 2.7.0**; GAIE `v1.5.0` `InferencePool` support in Lab 5 targets **NGF 2.8.0+**.
+2. **Helm Feature Flags:** `nginxGateway.externalLoadBalancer.enable=true`, `nginxGateway.snippets.enable=true`, `nginxGateway.gwAPIExperimentalFeatures.enable=true`, and `nginxGateway.gwAPIInferenceExtension.enable=true` **must** be enabled on the NGF Helm release—otherwise `ExternalLoadBalancer`, `SnippetsFilter`, or `InferencePool` (`endpoint-picker-shim`) will be ignored or rejected.
 3. **One VIP Owner in CIS:** You cannot simultaneously leave the Ticket 01 CIS `VirtualServer` (`10.1.10.50`) and the Ticket 03 GatewayLink `ExternalLoadBalancer` (`10.1.10.50`) active on the same VIP/port—retire `rag-legacy-vs` when transitioning BIG-IP CIS to GatewayLink.
 4. **Client IP Preservation Chain:** Ticket 07's `RateLimitPolicy` (`key: "$binary_remote_addr"`) and Ticket 10's burst limits only isolate individual clients behind BIG-IP if Ticket 03's `Proxy_Protocol_iRule` on BIG-IP **and** `NginxProxy.spec.rewriteClientIP` (`mode: ProxyProtocol`) are both configured—otherwise every user is bucketed under BIG-IP's single SNAT IP.
 5. **Do Not Mix `Service` and `InferencePool` on One Path (NGF 2.8.0):** In NGF 2.8.0, mixing a `Service` `backendRef` and an `InferencePool` `backendRef` under the same `HTTPRoute` path via header match causes NGINX config rejection (`unknown "inference_backend_..." variable`) and silent rollback while `HTTPRoute` still shows `Accepted=True`. Always place any plain-`Service` baseline on a separate prefix (e.g., `/rr` + `URLRewrite`) and check `kubectl -n nginx-gateway logs deploy/ngf-nginx-gateway-fabric`.

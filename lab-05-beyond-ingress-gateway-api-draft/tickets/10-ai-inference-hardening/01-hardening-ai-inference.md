@@ -11,7 +11,7 @@ severity: critical
 source: GPU Inference Telemetry
 ---
 `vllm-qwen3-32b` inference pods experienced two OOM / saturation incidents during stress testing:
-- Callers submitted `2 MB+` context payloads to `/v1/completions` (and `/api/v1/chat`).
+- Callers submitted `2 MB+` context payloads to `/v1/completions`.
 - Unthrottled bursts and offline `batch` jobs (`x-gateway-inference-objective: batch`) flooded the saturated `InferencePool`, and `FailOpen` still forwarded sheddable requests to overloaded pods instead of preserving capacity for `premium` users.
 - Security testing also discovered `/v1/models/internal` (LoRA adapter & telemetry metadata) is externally reachable.
 :::
