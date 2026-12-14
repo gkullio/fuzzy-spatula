@@ -9,8 +9,12 @@ Authoring, review, and presentation workspace for **F5 AppWorld FY27 Lab 5**:
 
 ```text
 .
+├── .github/
+│   └── ISSUE_TEMPLATE/
+│       └── ticket-change.md                   # GitHub Issue template for adding or modifying tickets
 ├── README.md                                  # Repository overview, setup, and expectations
 ├── llms.txt                                   # Authoring & contribution guide for contributors and LLMs
+├── infrastructure-test.md                     # Three-plane lab infrastructure blueprint & deployment guide
 ├── docs/
 │   ├── lab-05/                                # Current Lab 5 syllabus & master content (mk2)
 │   │   ├── beyond_ingress_lab_content_mk2.md
@@ -50,6 +54,19 @@ If you are creating new tickets, designing scenarios for existing or new persona
 - Supported `:::` component tiers, `:::test` types, progressive hint penalties, and optional scored `:::validation` rules
 - Required synchronization steps (`tickets/ANSWER_KEY.md`, `tickets/wording.yaml`, `dev-context.yaml`, `lab.yaml`) and secrets/telemetry guardrails
 - Local `labctl` validation, testing, preview, reset, and promotion steps
+
+---
+
+## Submitting Ticket Changes (Issue Template & Workflow)
+
+To propose a new ticket, update an existing scenario, or report a ticket fix, use the GitHub Issue template at **[`.github/ISSUE_TEMPLATE/ticket-change.md`](.github/ISSUE_TEMPLATE/ticket-change.md)**:
+
+1. **Open an issue:** On GitHub, go to **Issues → New issue** and select **Ticket Add / Modify** (loaded from the default branch `main`).
+2. **Specify the target & spec:** Provide the target folder/slug under `lab-05-beyond-ingress-gateway-api-draft/tickets/` (e.g., `04-gateway-api-canary` or a new `11-new-scenario`), persona, estimated minutes, narrative framing, 3 outcome-based Mission Goals, and the 3 scored `:::test` checks + `:::validation` criteria.
+3. **Implement in draft:** Make edits under `lab-05-beyond-ingress-gateway-api-draft/` (updating `module.yaml`, `<NN>-<slug>.md`, and—when applicable—`tickets/wording.yaml`, `tickets/ANSWER_KEY.md`, `lab.yaml`, and `dev-context.yaml`).
+4. **Validate before review:** Run `labctl validate` and `labctl test` locally against `lab-05-beyond-ingress-gateway-api-draft/` and verify every item in the template's **Authoring Checklist**.
+
+> **Note for automated / cloud coding agents:** Because `f5-aw-lab-framework/` and `AGENTS.md` are excluded via `.gitignore`, cloud-hosted agents operating only on this remote repository do not have access to `labctl` unless provided separately—always run `labctl validate` locally before promoting changes.
 
 ---
 
@@ -99,6 +116,10 @@ node cli/bin/labctl.js test --dir ../lab-05-beyond-ingress-gateway-api-draft
 # 5. Preview locally in a browser
 node cli/bin/labctl.js serve --no-docker --dir ../lab-05-beyond-ingress-gateway-api-draft --port 3000
 ```
+
+### Full Lab Infrastructure Deployment
+
+For standing up the complete three-plane environment (BIG-IP VE + Kubernetes cluster with legacy NGINX Ingress Controller and NGINX Gateway Fabric + Jump Host/Lab Runner) used across Tickets `01`–`10`, follow **[`infrastructure-test.md`](infrastructure-test.md)**. It documents VM sizing, required product versions, iRules, Helm installs, workload manifests, and gotchas.
 
 ### Promoting Approved Changes
 1. Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`.
