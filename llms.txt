@@ -5,28 +5,69 @@
 > All lab tickets, manifests, wording, answer keys, documentation, and presentation templates live here.
 > The upstream lab engine (`f5-aw-lab-framework/`) is cloned locally alongside this repo (excluded via `.gitignore`) to validate, test, preview, and promote approved changes.
 
-This file is the precision guide for contributors and LLMs authoring new tickets, scenarios, personas, or documentation in this repository. All paths are relative to the repository root.
+This file is the **self-contained operating guide** for contributors and AI agents working in this repository. All paths are relative to the repository root.
 
 ---
 
-## Repository Map & Ownership Rules
+## `.gitignore` Reality Check (What Is Tracked vs. Local-Only)
 
-- [README.md](README.md): Human-readable repository overview, local setup, and promotion workflow.
-- [.github/ISSUE_TEMPLATE/ticket-change.md](.github/ISSUE_TEMPLATE/ticket-change.md): GitHub Issue template (**Ticket Add / Modify**) used to propose new tickets or changes to existing scenarios.
-- [infrastructure-test.md](infrastructure-test.md): Three-plane lab infrastructure blueprint, VM sizing, product version matrix, and deployment manifests for Tickets `01`–`10`.
-- [lab-05-beyond-ingress-gateway-api-draft/](lab-05-beyond-ingress-gateway-api-draft/): **Primary staging workspace (Read / Write)** — author and test all Lab 5 changes here first:
-  - [lab-05-beyond-ingress-gateway-api-draft/lab.yaml](lab-05-beyond-ingress-gateway-api-draft/lab.yaml): Lab manifest (`tickets_dir`, `wording_file`, `scoring`, `telemetry`, `components`, `provider`).
-  - [lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml](lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml): Non-secret local `{{ var }}` template overrides (`bigip_host`, `bigip_vip`, `ngf_namespace`, `rag_namespace`, `rag_host`).
-  - [lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml](lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml): Branding, sidebar labels, `/summary`, and `/info` topology & component reference tables.
-  - [lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md](lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md): Complete instructor answer key, hint breakdown, and validation matrix (keep in sync with every ticket edit).
-  - `lab-05-beyond-ingress-gateway-api-draft/tickets/<NN-slug>/`: Numbered ticket folders (`01-cis-ingress-sprawl/` through `10-ai-inference-hardening/`), each containing `module.yaml` and `<NN-scenario>.md`.
-  - `lab-05-beyond-ingress-gateway-api-draft/assets/`: Static images and SVG diagrams referenced via `/assets/<filename>`.
-- [docs/lab-05/](docs/lab-05/): Current Lab 5 syllabus and master content docs (`*_mk2.md`) — update when scope, phases, or ticket lists change.
-- [docs/lab-05/archive/](docs/lab-05/archive/): **Read-Only** historical v1 drafts — never overwrite or delete.
-- [docs/reference/](docs/reference/): **Read-Only** AppWorld FY27 governance, requirements, and onboarding documents — never overwrite or delete.
-- [templates/powerpoint/](templates/powerpoint/): **Read-Only** approved F5 corporate `.potx` templates and icon library (`.pptx`) — use as base only; never overwrite or delete.
-- [presentations/](presentations/): Output directory for generated or edited Lab 5 PowerPoint decks.
-- `.gitignore`: Excludes `f5-aw-lab-framework/`, `.agents/`, `AGENTS.md`, and `*.code-workspace`. Never commit `f5-aw-lab-framework/` into this repository. Note that cloud-hosted agents operating only on the remote repo will not see gitignored local files unless provided separately.
+Per [`.gitignore`](.gitignore), four local items are **excluded from git** and will **not** exist in a fresh clone or cloud-hosted agent environment:
+
+| Gitignored Path | Purpose | Impact on AI Agents & Users |
+|---|---|---|
+| `f5-aw-lab-framework/` | Upstream lab engine, `labctl` CLI, schema docs, and promotion target | **Not available in remote/fresh clones.** Agents cannot run `labctl` until the user clones `https://github.com/f5devcentral/f5-aw-lab-framework.git` at the repo root and installs dependencies. |
+| `AGENTS.md` | Local agent access-control & safety rules | Excluded from git; **all rules from `AGENTS.md` are reproduced in this `llms.txt`** so any agent can follow them. |
+| `*.agents/*` (e.g., `.agents/skills/lab-05-authoring/SKILL.md`) | Local agent skill workflow | Excluded from git; the full lifecycle workflow is documented below. |
+| `*.code-workspace` | Local VS Code workspace file | Editor-only; ignore in git workflows. |
+
+**How an AI agent should guide the user:**
+- **Check if `f5-aw-lab-framework/` exists locally** before attempting `labctl` commands. If it is missing, walk the user through cloning and installing it (see [Validation, Testing, Preview & Promotion](#validation-testing-preview--promotion)), or—if you are a cloud/remote agent without access to it—state clearly in your final response that `labctl validate` / `labctl test` could not run remotely and give the user the exact local command to verify your changes.
+- **Never commit** `f5-aw-lab-framework/`, `AGENTS.md`, `.agents/`, or `*.code-workspace` into this repository.
+
+---
+
+## Repository Map & Access Control Matrix
+
+| Path | Access Level | Role & Guardrails |
+|---|---|---|
+| `lab-05-beyond-ingress-gateway-api-draft/` | **Read / Write (Primary)** | Default staging workspace for all Lab 5 edits, ticket updates, and reviews (`lab.yaml`, `dev-context.yaml`, `assets/`, `tickets/`). |
+| `README.md`, `llms.txt`, `infrastructure-test.md` | **Read / Write (On Request)** | Repo overview, AI/contributor authoring guide, and three-plane lab infrastructure blueprint (`infrastructure-test.md`). Update when repo structure, procedures, or infra footprint change. |
+| `.github/ISSUE_TEMPLATE/ticket-change.md` | **Read / Write (On Request)** | Root repo GitHub Issue template (**Ticket Add / Modify**) for proposing new tickets or ticket edits. Distinct from forbidden `f5-aw-lab-framework/.github/`. |
+| `docs/lab-05/` | **Read / Write (On Request)** | Current Lab 5 syllabus and master content docs (`*_mk2.md`) — update when scope, phases, or ticket lists change. |
+| `presentations/` | **Read / Write (On Request)** | Output directory for generated or edited Lab 5 PowerPoint decks. |
+| `docs/lab-05/archive/` | **Read-Only** | Historical v1 drafts — never overwrite or delete. |
+| `docs/reference/` | **Read-Only** | AppWorld FY27 governance, requirements, and onboarding docs — never overwrite or delete. |
+| `templates/powerpoint/` | **Read-Only** | Approved corporate `.potx` templates and `.pptx` icon library — use as read-only bases; never overwrite or delete. |
+| `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` | **Read / Write (Promotion Only)** | Upstream framework copy (local clone only). Edit/copy here **only** after `labctl validate` passes **and** the user explicitly approves promotion. |
+| `f5-aw-lab-framework/engine/`, `cli/`, `docs/`, `examples/`, `.github/`, `labs/lab-01-*`..`lab-04-*`, `lab-06-*`..`lab-15/` | **Read-Only (Strictly Forbidden)** | Upstream shared framework and other teams' labs — never create, modify, rename, or delete files here. |
+
+**Escalation rule:** If completing a request appears to require modifying any **Read-Only** or **Strictly Forbidden** path (such as `f5-aw-lab-framework/engine/` or `cli/`), **stop immediately**, explain why it is out of scope, and ask the user for explicit permission first.
+
+### Key Files Inside `lab-05-beyond-ingress-gateway-api-draft/`
+- [lab-05-beyond-ingress-gateway-api-draft/lab.yaml](lab-05-beyond-ingress-gateway-api-draft/lab.yaml): Lab manifest (`tickets_dir`, `wording_file`, `scoring`, `telemetry`, `components`, `provider`).
+- [lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml](lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml): Non-secret local `{{ var }}` template overrides (`bigip_host`, `bigip_vip`, `ngf_namespace`, `rag_namespace`, `rag_host`, etc.).
+- [lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml](lab-05-beyond-ingress-gateway-api-draft/tickets/wording.yaml): Branding, sidebar labels, `/summary`, and `/info` topology & component reference tables.
+- [lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md](lab-05-beyond-ingress-gateway-api-draft/tickets/ANSWER_KEY.md): Complete instructor answer key, hint breakdown, and validation check matrix (keep in sync with every ticket edit).
+- `lab-05-beyond-ingress-gateway-api-draft/tickets/<NN-slug>/`: Numbered ticket folders (`01-cis-ingress-sprawl/` through `10-ai-inference-hardening/`), each containing `module.yaml` and `<NN-scenario>.md`.
+- `lab-05-beyond-ingress-gateway-api-draft/assets/`: Static images and SVG diagrams referenced via `/assets/<filename>`.
+
+---
+
+## Core Workflows (How to Help Users Succeed)
+
+### 1. Issue-Driven Ticket Requests (`.github/ISSUE_TEMPLATE/ticket-change.md`)
+- Users can propose new tickets, scenario updates, or bug fixes via **Issues → New issue → Ticket Add / Modify** on GitHub (loaded from the default branch `main`).
+- When implementing an issue created from this template:
+  1. Map the **Ticket Folder / Slug** (`NN-ticket-slug`), **Persona**, **Estimated Minutes**, **Situation**, **3 Mission Goals**, and **Scored Checks / Validation** directly to `lab-05-beyond-ingress-gateway-api-draft/tickets/<NN-slug>/`.
+  2. Synchronize `tickets/ANSWER_KEY.md`, `tickets/wording.yaml`, `lab.yaml`, and `dev-context.yaml` as needed.
+  3. Complete every item in the template's **Authoring Checklist** and run `labctl validate` locally (or note in the PR/reply that the user must run it locally if `f5-aw-lab-framework/` is absent).
+
+### 2. Deploying & Testing the Live Lab Environment (`infrastructure-test.md`)
+- When the user asks how to stand up, size, or troubleshoot the actual lab environment (beyond static Markdown rendering), direct them to **[`infrastructure-test.md`](infrastructure-test.md)**.
+- It covers the required **three-plane topology** (BIG-IP VE + Kubernetes cluster running both legacy NGINX Ingress Controller and NGINX Gateway Fabric + Jump Host/Lab Runner), VM sizing, AS3/CIS/NIC/NGF version matrix, `nodeport` vs. `cluster` networking, BIG-IP iRules (`Proxy_Protocol_iRule`, `gatewaylink_irule`), and workload/policy YAML manifests for Tickets `01`–`10`.
+
+### 3. Presentations (`templates/powerpoint/` → `presentations/`)
+- When creating or updating Lab 5 slide decks, use the `.potx` templates and `.pptx` icon library in `templates/powerpoint/` strictly as **read-only** references/bases and save output decks under `presentations/`.
 
 ---
 
@@ -217,30 +258,49 @@ Whenever you add, rename, or edit a ticket:
 
 ## Validation, Testing, Preview & Promotion
 
-To validate or preview locally, clone the upstream framework at the repo root (it is ignored by `.gitignore`):
+### Local Setup & `labctl` Commands
+Because `f5-aw-lab-framework/` is excluded by `.gitignore`, a user on a fresh clone must clone it at the repository root (requiring Node.js >= 20) before validating or previewing:
 
 ```bash
+# 1. Clone the upstream framework alongside this repository (ignored by git)
 git clone https://github.com/f5devcentral/f5-aw-lab-framework.git
 cd f5-aw-lab-framework
 npm run install:all          # Or `npm install --prefix cli` for validation-only
 
-# 1. Validate manifest, tickets, wording, and component schemas
+# 2. Validate manifest, tickets, wording, and component schemas
 node cli/bin/labctl.js validate --dir ../lab-05-beyond-ingress-gateway-api-draft
 
-# 2. Run automated scoring tests
+# 3. Run automated scoring tests
 node cli/bin/labctl.js test --dir ../lab-05-beyond-ingress-gateway-api-draft
 
-# 3. Preview locally in a browser
+# 4. Preview locally in a browser
 node cli/bin/labctl.js serve --no-docker --dir ../lab-05-beyond-ingress-gateway-api-draft --port 3000
 
-# 4. Reset local SQLite progress while preview server is running
+# 5. List available core/official/test components
+node cli/bin/labctl.js components
+
+# 6. Reset local SQLite progress while preview server is running
 curl -X POST http://localhost:3000/api/reset
+# PowerShell equivalent:
+# Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/reset
 ```
 
-### Contribution & Promotion Checklist
+*(When `f5-aw-lab-framework/` is present locally, authoritative schema rules are in `f5-aw-lab-framework/docs/lab-yaml.md`, `f5-aw-lab-framework/docs/components/*.md`, `f5-aw-lab-framework/docs/providers.md`, `f5-aw-lab-framework/cli/src/validator.js`, and `f5-aw-lab-framework/STYLE_REFERENCE.md`. Do not rely on `f5-aw-lab-framework/docs/design/` or `docs/superpowers/`, which are historical/forward-looking.)*
+
+### Promotion, Git & Publishing Safety Gates
+1. **Require explicit user approval to promote:** Never copy files into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` without passing `labctl validate` and explicit user confirmation.
+2. **How to promote when approved:**
+   - Copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` from `lab-05-beyond-ingress-gateway-api-draft/` into `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/` (do not overwrite the framework lab's `README.md` with the draft staging `README.md` unless requested; remove the starter `tickets/01-getting-started/` folder if present).
+   - Re-run `node cli/bin/labctl.js validate --dir labs/lab-05-beyond-ingress-gateway-api` and `node cli/bin/labctl.js test --dir labs/lab-05-beyond-ingress-gateway-api` from `f5-aw-lab-framework/`.
+   - Optional packaging (from `f5-aw-lab-framework/`): `node cli/bin/labctl.js build --dir labs/lab-05-beyond-ingress-gateway-api` and `node cli/bin/labctl.js export-udf --dir labs/lab-05-beyond-ingress-gateway-api`.
+3. **Git & publishing restrictions inside `f5-aw-lab-framework/`:**
+   - **Never** run `git push`, `git push --force`, `git reset --hard`, `git checkout --`, `git clean -fd`, branch deletions, `labctl publish`, or external UDF deployment actions without explicit user approval.
+   - Before any `git add` or `git commit` inside `f5-aw-lab-framework/`, run `git status` and confirm **only** files under `labs/lab-05-beyond-ingress-gateway-api/` are modified or untracked.
+
+### Contribution & Final Compliance Checklist
 - [ ] All ticket edits live in `lab-05-beyond-ingress-gateway-api-draft/` (never edit other labs or framework internals in `f5-aw-lab-framework/`).
 - [ ] Every ticket has 3 verifiable goals, 30 points (`10 / 8 / 5` hint tiers), no UI screenshots in hints, and zero hardcoded secrets.
 - [ ] `tickets/ANSWER_KEY.md` and `tickets/wording.yaml` are updated to match all ticket changes.
-- [ ] `labctl validate --dir ../lab-05-beyond-ingress-gateway-api-draft` passes with zero errors.
-- [ ] `git status` confirms `f5-aw-lab-framework/` is not tracked and no read-only files (`docs/reference/`, `docs/lab-05/archive/`, `templates/powerpoint/`) were modified.
-- [ ] When promoting approved changes to `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`, copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/`, then re-run `labctl validate` and `labctl test` there before opening an upstream PR.
+- [ ] `labctl validate --dir ../lab-05-beyond-ingress-gateway-api-draft` passes with zero errors (or, if `f5-aw-lab-framework/` is unavailable remotely, instruct the user to run it locally).
+- [ ] `git status` confirms gitignored files (`f5-aw-lab-framework/`, `.agents/`, `AGENTS.md`, `*.code-workspace`) are untracked/ignored and no read-only files (`docs/reference/`, `docs/lab-05/archive/`, `templates/powerpoint/`) were modified.
+- [ ] Approved promotions copy `lab.yaml`, `dev-context.yaml`, `assets/`, and `tickets/` to `f5-aw-lab-framework/labs/lab-05-beyond-ingress-gateway-api/`, re-run `labctl validate` and `labctl test`, and verify `git status` isolation before committing.
