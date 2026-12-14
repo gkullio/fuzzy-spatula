@@ -12,6 +12,8 @@ This file is the precision guide for contributors and LLMs authoring new tickets
 ## Repository Map & Ownership Rules
 
 - [README.md](README.md): Human-readable repository overview, local setup, and promotion workflow.
+- [.github/ISSUE_TEMPLATE/ticket-change.md](.github/ISSUE_TEMPLATE/ticket-change.md): GitHub Issue template (**Ticket Add / Modify**) used to propose new tickets or changes to existing scenarios.
+- [infrastructure-test.md](infrastructure-test.md): Three-plane lab infrastructure blueprint, VM sizing, product version matrix, and deployment manifests for Tickets `01`–`10`.
 - [lab-05-beyond-ingress-gateway-api-draft/](lab-05-beyond-ingress-gateway-api-draft/): **Primary staging workspace (Read / Write)** — author and test all Lab 5 changes here first:
   - [lab-05-beyond-ingress-gateway-api-draft/lab.yaml](lab-05-beyond-ingress-gateway-api-draft/lab.yaml): Lab manifest (`tickets_dir`, `wording_file`, `scoring`, `telemetry`, `components`, `provider`).
   - [lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml](lab-05-beyond-ingress-gateway-api-draft/dev-context.yaml): Non-secret local `{{ var }}` template overrides (`bigip_host`, `bigip_vip`, `ngf_namespace`, `rag_namespace`, `rag_host`).
@@ -24,7 +26,7 @@ This file is the precision guide for contributors and LLMs authoring new tickets
 - [docs/reference/](docs/reference/): **Read-Only** AppWorld FY27 governance, requirements, and onboarding documents — never overwrite or delete.
 - [templates/powerpoint/](templates/powerpoint/): **Read-Only** approved F5 corporate `.potx` templates and icon library (`.pptx`) — use as base only; never overwrite or delete.
 - [presentations/](presentations/): Output directory for generated or edited Lab 5 PowerPoint decks.
-- `.gitignore`: Excludes `f5-aw-lab-framework/` and local tooling files. Never commit `f5-aw-lab-framework/` into this repository.
+- `.gitignore`: Excludes `f5-aw-lab-framework/`, `.agents/`, `AGENTS.md`, and `*.code-workspace`. Never commit `f5-aw-lab-framework/` into this repository. Note that cloud-hosted agents operating only on the remote repo will not see gitignored local files unless provided separately.
 
 ---
 
