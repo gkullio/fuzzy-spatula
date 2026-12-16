@@ -1,7 +1,7 @@
 # Local development variable overrides (used with `labctl serve --no-docker`)
 vars:
-  bigip_host: "10.1.1.4"
-  bigip_vip: "10.1.10.50"
+  bigip_host: "10.1.1.5"
+  bigip_vip: "10.1.2.20.50"
   bigip_user: "admin"
   bigip_pass: "admin"
   ngf_namespace: "nginx-gateway"
