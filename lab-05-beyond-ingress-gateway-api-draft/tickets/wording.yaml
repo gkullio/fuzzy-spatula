@@ -45,28 +45,39 @@ lab_info:
         - "<strong>Phase 2 (Tickets 03–04):</strong> Bridge BIG-IP CIS and NGF via GatewayLink and execute portable zero-downtime canary cutovers."
         - "<strong>Phase 3 (Tickets 05–08):</strong> Enforce zero-trust end-to-end TLS, rapid post-Mythos NGINX/NGF CVE patching, rate limiting, and GitOps guardrails."
         - "<strong>Phase 4 (Tickets 09–10):</strong> Optimize SSE LLM streaming, route via GAIE InferencePool + Endpoint Picker, and harden AI inference with rate limits and priority load shedding."
+    # - id: components
+    #   title: "Lab Environment Components"
+    #   components_table:
+    #     headers:
+    #       - "Component"
+    #       - "Endpoint / IP"
+    #       - "Access / Role"
+    #       - "Notes"
+    #     rows:
+    #       - name: "BIG-IP Management & VIP"
+    #         ip: "{{ bigip_host }} / {{ bigip_vip }}"
+    #         credentials: "{{ bigip_user }} / (see UDF)"
+    #         notes: "Perimeter ADC managed declaratively by BIG-IP CIS"
+    #       - name: "Kubernetes Jump Host"
+    #         ip: "Local SSH / Web Shell"
+    #         credentials: "kubectl + helm preconfigured"
+    #         notes: "Manages namespaces {{ ngf_namespace }} and {{ rag_namespace }}"
+    #       - name: "NGINX Gateway Fabric (NGF)"
+    #         ip: "Namespace: {{ ngf_namespace }}"
+    #         credentials: "GatewayClass: nginx"
+    #         notes: "In-cluster Gateway API control plane & NGINX data plane"
+    #       - name: "AI RAG Application"
+    #         ip: "https://{{ rag_host }}"
+    #         credentials: "Namespace: {{ rag_namespace }}"
+    #         notes: "rag-web, rag-api (v1/v2), vector-svc, and GAIE InferencePool (vllm-qwen3-32b + EPP)"
+
+    # Active Lab Environment Components section (markdown renders table + {{ vars }})
     - id: components
       title: "Lab Environment Components"
-      components_table:
-        headers:
-          - "Component"
-          - "Endpoint / IP"
-          - "Access / Role"
-          - "Notes"
-        rows:
-          - name: "BIG-IP Management & VIP"
-            ip: "{{ bigip_host }} / {{ bigip_vip }}"
-            credentials: "{{ bigip_user }} / (see UDF)"
-            notes: "Perimeter ADC managed declaratively by BIG-IP CIS"
-          - name: "Kubernetes Jump Host"
-            ip: "Local SSH / Web Shell"
-            credentials: "kubectl + helm preconfigured"
-            notes: "Manages namespaces {{ ngf_namespace }} and {{ rag_namespace }}"
-          - name: "NGINX Gateway Fabric (NGF)"
-            ip: "Namespace: {{ ngf_namespace }}"
-            credentials: "GatewayClass: nginx"
-            notes: "In-cluster Gateway API control plane & NGINX data plane"
-          - name: "AI RAG Application"
-            ip: "https://{{ rag_host }}"
-            credentials: "Namespace: {{ rag_namespace }}"
-            notes: "rag-web, rag-api (v1/v2), vector-svc, and GAIE InferencePool (vllm-qwen3-32b + EPP)"
+      markdown: |
+        | Component | Endpoint / IP | Access / Role | Notes |
+        |---|---|---|---|
+        | **BIG-IP Management & VIP** | `{{ bigip_host }}` / `{{ bigip_vip }}` | `{{ bigip_user }}` / *(see UDF)* | Perimeter ADC managed declaratively by BIG-IP CIS |
+        | **Kubernetes Jump Host** | Local SSH / Web Shell | `kubectl` + `helm` preconfigured | Manages namespaces `{{ ngf_namespace }}` and `{{ rag_namespace }}` |
+        | **NGINX Gateway Fabric (NGF)** | Namespace: `{{ ngf_namespace }}` | `GatewayClass: nginx` | In-cluster Gateway API control plane & NGINX data plane |
+        | **AI RAG Application** | `https://{{ rag_host }}` | Namespace: `{{ rag_namespace }}` | `rag-web`, `rag-api` (`v1`/`v2`), `vector-svc`, and GAIE InferencePool (`vllm-qwen3-32b` + EPP) |
