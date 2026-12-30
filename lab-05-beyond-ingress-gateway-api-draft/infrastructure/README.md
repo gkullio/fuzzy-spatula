@@ -62,6 +62,7 @@ chmod +x deploy-lab05.sh
 | `staging_namespace` | `STAGING_NAMESPACE` | `staging-rag` | GitOps PR #418 namespace (Ticket 08) |
 | `shared_namespace` | `SHARED_NAMESPACE` | `rag-shared` | Cross-namespace `vector-svc` target (Ticket 08) |
 | `lab_port` | `LAB_PORT` | `3000` | Port used by `labctl serve --no-docker` |
+| *(env only)* | `VERIFIER_PORT` | `9090` | Port used by [`lab05-verifier.py`](lab05-verifier.py) for live `:::validation` **Verify** checks |
 
 ## Useful Flags
 
@@ -71,7 +72,7 @@ chmod +x deploy-lab05.sh
 - `--skip-k8s-install`: Skip remote `k3s` installation on `App-Backend` and use existing `~/.kube/config`.
 - `--skip-prereqs`: Skip `apt`, `kubectl`, `helm`, `node`, and `/etc/hosts` setup.
 - `--as3-rpm <path|url>`: Upload and install the AS3 RPM onto BIG-IP if AS3 is not already present.
-- `--with-portal`: Run `labctl validate` and start `labctl serve --no-docker` in the background.
+- `--with-portal`: Run `labctl validate`, start [`lab05-verifier.py`](lab05-verifier.py) on `VERIFIER_PORT` (`9090`), and start `labctl serve --no-docker` in the background.
 
 ## Reset / Cleanup (`cleanup-lab05.sh`)
 

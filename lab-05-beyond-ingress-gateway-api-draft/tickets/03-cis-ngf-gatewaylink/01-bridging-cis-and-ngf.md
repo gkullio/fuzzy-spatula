@@ -104,12 +104,15 @@ explanation: "Preserving both `Host` and client IP (`X-Forwarded-For` / `X-Real-
 title: "Check Your Work — GatewayLink Bridge"
 checks:
   - label: "ExternalLoadBalancer resource status is Ready and BIG-IP pool targets NGF data-plane pods"
-    resource: ngf-externalloadbalancer-ready
-    expected: "Ready"
+    type: probe
+    resource: /verify/t03/ngf-externalloadbalancer-ready
+    expected: "200"
   - label: "BIG-IP pool health monitor passes against NGF /nginx-ready"
-    resource: bigip-nginx-ready-monitor
-    expected: "green"
+    type: probe
+    resource: /verify/t03/bigip-nginx-ready-monitor
+    expected: "200"
   - label: "GET https://{{ bigip_vip }}/rag/whoami echoes preserved Host and client IP"
-    resource: rag-whoami-echo
+    type: probe
+    resource: /verify/t03/rag-whoami-echo
     expected: "200"
 :::

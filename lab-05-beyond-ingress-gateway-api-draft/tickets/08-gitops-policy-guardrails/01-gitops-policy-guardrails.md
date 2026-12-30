@@ -90,12 +90,15 @@ explanation: "`ResolvedRefs` validates that all `backendRefs` exist and are perm
 title: "Check Your Work — GitOps Policy Guardrails"
 checks:
   - label: "All negative test fixtures fail the repository policy-as-code validation suite"
-    resource: policy-negative-fixtures
-    expected: "fail-as-expected"
+    type: probe
+    resource: /verify/t08/policy-negative-fixtures
+    expected: "200"
   - label: "Remediated PR #418 manifests pass 100% of policy checks"
-    resource: policy-remediated-pass
-    expected: "pass"
+    type: probe
+    resource: /verify/t08/policy-remediated-pass
+    expected: "200"
   - label: "Applied HTTPRoute reports Accepted=True and ResolvedRefs=True and returns HTTP 200"
-    resource: gitops-httproute-reconciled
-    expected: "True"
+    type: probe
+    resource: /verify/t08/gitops-httproute-reconciled
+    expected: "200"
 :::

@@ -83,12 +83,15 @@ explanation: "Gateway API controllers set `Accepted: False` with reason `NotAllo
 title: "Check Your Work — Gateway API Role Separation"
 checks:
   - label: "NGF Gateway reports Programmed=True and Accepted=True"
-    resource: ngf-gateway-programmed
-    expected: "True"
+    type: probe
+    resource: /verify/t02/ngf-gateway-programmed
+    expected: "200"
   - label: "rag-web HTTPRoute serves HTTP 200 and legacy rag-web Ingress is retired"
-    resource: rag-web-httproute
+    type: probe
+    resource: /verify/t02/rag-web-httproute
     expected: "200"
   - label: "Unauthorized HTTPRoute in untrusted-dev is rejected with NotAllowedByListeners"
-    resource: untrusted-route-rejected
-    expected: "NotAllowedByListeners"
+    type: probe
+    resource: /verify/t02/untrusted-route-rejected
+    expected: "200"
 :::

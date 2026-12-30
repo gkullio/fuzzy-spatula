@@ -7,7 +7,7 @@
 > - **Equal Ticket Weighting**: Every ticket (`01` through `10`) is worth **30 points** (**300 points** across all 10 tickets):
 >   - **3-Question Tickets (Tickets 01–10)**: **10 points** per question (`8` pts after Hint 1 `-2`; `5` pts after Hint 2 `-3`, cumulative `-5`)
 > - **Outcome Verification Blocks (`:::validation` — 0 pts)**:
->   - Each ticket includes a 3-check `:::validation` block aligned with its 3 Mission Goals (informational / manual verification under the default `provider.type: none` configuration; does not gate ticket completion or add points unless a live provider and `points:` are configured).
+>   - Each ticket includes a 3-check `:::validation` block aligned with its 3 Mission Goals, backed by `provider.type: nginx` (`baseUrl: http://127.0.0.1:9090` -> `infrastructure/lab05-verifier.py`). Clicking **Verify** / **Re-check** executes live cluster/HTTP/policy probes (`/verify/tXX/...`, HTTP `200` on pass) without altering the 30-point `:::test` budget.
 > - **Failed Attempts & Skipped Steps**:
 >   - **Failed attempt**: **0 points** (costs nothing; student may retry until first pass)
 >   - **Skipped step**: **0 points** (locks step as skipped)
@@ -91,9 +91,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — BIG-IP CIS Edge Stability*
   * **Checks**:
-    1. `rag-health-https` (`200`): 20 sequential HTTPS requests to `https://{{ bigip_vip }}/rag/health` return HTTP 200.
-    2. `rag-health-redirect` (`redirect`): HTTP requests to `http://{{ bigip_vip }}/rag/health` redirect to HTTPS (301/308).
-    3. `cis-virtualserver-status` (`Ok`): CIS VirtualServer reports `Status: Ok` with zero duplicate Ingress host collisions.
+    1. `/verify/t01/rag-health-https` (`200`): 20 sequential HTTPS requests to `https://{{ bigip_vip }}/rag/health` return HTTP 200.
+    2. `/verify/t01/rag-health-redirect` (`200`): HTTP requests to `http://{{ bigip_vip }}/rag/health` redirect to HTTPS (301/308).
+    3. `/verify/t01/cis-virtualserver-status` (`200`): CIS VirtualServer reports `Status: Ok` with zero duplicate Ingress host collisions.
 
 ---
 
@@ -132,9 +132,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — Gateway API Role Separation*
   * **Checks**:
-    1. `ngf-gateway-programmed` (`True`): NGF Gateway reports `Programmed=True` and `Accepted=True`.
-    2. `rag-web-httproute` (`200`): `rag-web` HTTPRoute serves HTTP 200 and legacy `rag-web` Ingress is retired.
-    3. `untrusted-route-rejected` (`NotAllowedByListeners`): Unauthorized HTTPRoute in `untrusted-dev` is rejected with `NotAllowedByListeners`.
+    1. `/verify/t02/ngf-gateway-programmed` (`200`): NGF Gateway reports `Programmed=True` and `Accepted=True`.
+    2. `/verify/t02/rag-web-httproute` (`200`): `rag-web` HTTPRoute serves HTTP 200 and legacy `rag-web` Ingress is retired.
+    3. `/verify/t02/untrusted-route-rejected` (`200`): Unauthorized HTTPRoute in `untrusted-dev` is rejected with `NotAllowedByListeners`.
 
 ---
 
@@ -171,9 +171,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — GatewayLink Bridge*
   * **Checks**:
-    1. `ngf-externalloadbalancer-ready` (`Ready`): `ExternalLoadBalancer` resource status is `Ready` and BIG-IP pool targets NGF data-plane pods.
-    2. `bigip-nginx-ready-monitor` (`green`): BIG-IP pool health monitor passes against NGF `/nginx-ready`.
-    3. `rag-whoami-echo` (`200`): `GET https://{{ bigip_vip }}/rag/whoami` echoes preserved `Host` and client IP.
+    1. `/verify/t03/ngf-externalloadbalancer-ready` (`200`): `ExternalLoadBalancer` resource status is `Ready` and BIG-IP pool targets NGF data-plane pods.
+    2. `/verify/t03/bigip-nginx-ready-monitor` (`200`): BIG-IP pool health monitor passes against NGF `/nginx-ready`.
+    3. `/verify/t03/rag-whoami-echo` (`200`): `GET https://{{ bigip_vip }}/rag/whoami` echoes preserved `Host` and client IP.
 
 ---
 
@@ -208,9 +208,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — Portable Canary Cutover*
   * **Checks**:
-    1. `canary-header-100pct` (`v2`): 20 requests with `X-Canary: true` return `rag-api-v2` (100%) and `X-Route-Policy` header.
-    2. `canary-weighted-90-10` (`pass`): 100 standard requests distribute ~90% to `v1` and ~10% to `v2` with zero errors.
-    3. `cis-unchanged` (`unchanged`): BIG-IP CIS `VirtualServer` / `ExternalLoadBalancer` remained unchanged.
+    1. `/verify/t04/canary-header-100pct` (`200`): 20 requests with `X-Canary: true` return `rag-api-v2` (100%) and `X-Route-Policy` header.
+    2. `/verify/t04/canary-weighted-90-10` (`200`): 100 standard requests distribute ~90% to `v1` and ~10% to `v2` with zero errors.
+    3. `/verify/t04/cis-unchanged` (`200`): BIG-IP CIS `VirtualServer` / `ExternalLoadBalancer` remained unchanged.
 
 ---
 
@@ -247,9 +247,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — Zero-Trust & End-to-End TLS*
   * **Checks**:
-    1. `admin-reindex-isolated` (`403/404`): External curl to `https://{{ bigip_vip }}/admin/reindex` returns `403` or `404` (internal access remains `200`).
-    2. `cis-ngf-reencrypt` (`https`): CIS `TLSProfile` / BIG-IP pool connects to NGF over encrypted HTTPS listener.
-    3. `backend-tls-accepted` (`True`): `BackendTLSPolicy` reports `Accepted=True` and external `/rag/` returns HTTP `200`.
+    1. `/verify/t05/admin-reindex-isolated` (`200`): External curl to `https://{{ bigip_vip }}/admin/reindex` returns `403` or `404` (internal access remains `200`).
+    2. `/verify/t05/cis-ngf-reencrypt` (`200`): CIS `TLSProfile` / BIG-IP pool connects to NGF over encrypted HTTPS listener.
+    3. `/verify/t05/backend-tls-accepted` (`200`): `BackendTLSPolicy` reports `Accepted=True` and external `/rag/` returns HTTP `200`.
 
 ---
 
@@ -288,9 +288,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — Zero-Downtime Post-Mythos Patch*
   * **Checks**:
-    1. `ngf-patched-images` (`patched`): 100% of NGF and NGINX pods in `{{ ngf_namespace }}` run the patched image version.
-    2. `ngf-ha-pdb` (`ready`): NGF deployment has `replicas >= 2` and an active `PodDisruptionBudget`.
-    3. `cve-probe-zero-drops` (`0-errors`): Continuous load log records 0 dropped/5xx requests and CVE probe is mitigated.
+    1. `/verify/t06/ngf-patched-images` (`200`): 100% of NGF and NGINX pods in `{{ ngf_namespace }}` run the patched image version.
+    2. `/verify/t06/ngf-ha-pdb` (`200`): NGF deployment has `replicas >= 2` and an active `PodDisruptionBudget`.
+    3. `/verify/t06/cve-probe-zero-drops` (`200`): Continuous load log records 0 dropped/5xx requests and CVE probe is mitigated.
 
 ---
 
@@ -327,9 +327,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — Scraper & Burst Protection*
   * **Checks**:
-    1. `rag-normal-200` (`200`): Standard browser requests to `/api/v1/query` and `/rag/` return HTTP `200`.
-    2. `rag-scraper-403` (`403`): Requests with `User-Agent: rag-scraper/1.0` are blocked with HTTP `403`.
-    3. `burst-429-isolated` (`429`): Client A 30-request burst triggers HTTP `429` while Client B and `/rag/` remain at `200`.
+    1. `/verify/t07/rag-normal-200` (`200`): Standard browser requests to `/api/v1/query` and `/rag/` return HTTP `200`.
+    2. `/verify/t07/rag-scraper-403` (`200`): Requests with `User-Agent: rag-scraper/1.0` are blocked with HTTP `403`.
+    3. `/verify/t07/burst-429-isolated` (`200`): Client A 30-request burst triggers HTTP `429` while Client B and `/rag/` remain at `200`.
 
 ---
 
@@ -367,9 +367,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — GitOps Policy Guardrails*
   * **Checks**:
-    1. `policy-negative-fixtures` (`fail-as-expected`): All negative test fixtures fail the repository policy-as-code validation suite.
-    2. `policy-remediated-pass` (`pass`): Remediated PR #418 manifests pass 100% of policy checks.
-    3. `gitops-httproute-reconciled` (`True`): Applied `HTTPRoute` reports `Accepted=True` and `ResolvedRefs=True` and returns HTTP `200`.
+    1. `/verify/t08/policy-negative-fixtures` (`200`): All negative test fixtures fail the repository policy-as-code validation suite.
+    2. `/verify/t08/policy-remediated-pass` (`200`): Remediated PR #418 manifests pass 100% of policy checks.
+    3. `/verify/t08/gitops-httproute-reconciled` (`200`): Applied `HTTPRoute` reports `Accepted=True` and `ResolvedRefs=True` and returns HTTP `200`.
 
 ---
 
@@ -406,9 +406,9 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — AI Streaming & Inference-Aware Routing*
   * **Checks**:
-    1. `sse-stream-unbuffered` (`pass`): SSE stream at `/api/v1/stream` delivers TTFT < 2s and completes past 65s without `504`.
-    2. `inferencepool-prefix-hotpod` (`pass`): Shared-prefix prompts stick to one `X-Inference-Pod` and overloaded hot pod receives 0 requests via `InferencePool`.
-    3. `ngf-ai-policies-accepted` (`True`): `InferencePool`, `ProxySettingsPolicy`, and `UpstreamSettingsPolicy` report `Accepted=True` under concurrency.
+    1. `/verify/t09/sse-stream-unbuffered` (`200`): SSE stream at `/api/v1/stream` delivers TTFT < 2s and completes past 65s without `504`.
+    2. `/verify/t09/inferencepool-prefix-hotpod` (`200`): Shared-prefix prompts stick to one `X-Inference-Pod` and overloaded hot pod receives 0 requests via `InferencePool`.
+    3. `/verify/t09/ngf-ai-policies-accepted` (`200`): `InferencePool`, `ProxySettingsPolicy`, and `UpstreamSettingsPolicy` report `Accepted=True` under concurrency.
 
 ---
 
@@ -445,6 +445,6 @@
 * **Outcome Verification Check (`:::validation` — 0 pts)**:
   * **Title**: *Check Your Work — AI Inference Hardening & Load Shedding*
   * **Checks**:
-    1. `ai-valid-200-oversized-413` (`200/413`): Valid 2 KB prompt returns HTTP `200` and 2 MB payload returns HTTP `413` with zero model pod log entries.
-    2. `ai-ratelimit-and-load-shedding` (`pass`): Burst requests trigger `429` via `RateLimitPolicy` and saturated pool drops `batch` `InferenceObjective` (`FailClose`) while `premium` returns `200`.
-    3. `ai-internal-models-blocked` (`403/404`): External curl to `/v1/models/internal` returns `403` or `404`.
+    1. `/verify/t10/ai-valid-200-oversized-413` (`200`): Valid 2 KB prompt returns HTTP `200` and 2 MB payload returns HTTP `413` with zero model pod log entries.
+    2. `/verify/t10/ai-ratelimit-and-load-shedding` (`200`): Burst requests trigger `429` via `RateLimitPolicy` and saturated pool drops `batch` `InferenceObjective` (`FailClose`) while `premium` returns `200`.
+    3. `/verify/t10/ai-internal-models-blocked` (`200`): External curl to `/v1/models/internal` returns `403` or `404`.

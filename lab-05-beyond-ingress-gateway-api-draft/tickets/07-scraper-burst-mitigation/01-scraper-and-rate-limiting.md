@@ -85,12 +85,15 @@ explanation: "NGF `RateLimitPolicy` rejects excess requests from the offending c
 title: "Check Your Work — Scraper & Burst Protection"
 checks:
   - label: "Standard browser requests to /api/v1/query and /rag/ return HTTP 200"
-    resource: rag-normal-200
+    type: probe
+    resource: /verify/t07/rag-normal-200
     expected: "200"
   - label: "Requests with User-Agent: rag-scraper/1.0 are blocked with HTTP 403"
-    resource: rag-scraper-403
-    expected: "403"
+    type: probe
+    resource: /verify/t07/rag-scraper-403
+    expected: "200"
   - label: "Client A 30-request burst triggers HTTP 429 while Client B and /rag/ remain at 200"
-    resource: burst-429-isolated
-    expected: "429"
+    type: probe
+    resource: /verify/t07/burst-429-isolated
+    expected: "200"
 :::

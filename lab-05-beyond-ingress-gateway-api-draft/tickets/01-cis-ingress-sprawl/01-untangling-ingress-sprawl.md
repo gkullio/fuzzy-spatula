@@ -87,12 +87,15 @@ explanation: "Setting `httpTraffic: redirect` on the CIS VirtualServer/TLSProfil
 title: "Check Your Work — BIG-IP CIS Edge Stability"
 checks:
   - label: "20 sequential HTTPS requests to https://{{ bigip_vip }}/rag/health return HTTP 200"
-    resource: rag-health-https
+    type: probe
+    resource: /verify/t01/rag-health-https
     expected: "200"
   - label: "HTTP requests to http://{{ bigip_vip }}/rag/health redirect to HTTPS (301/308)"
-    resource: rag-health-redirect
-    expected: "redirect"
+    type: probe
+    resource: /verify/t01/rag-health-redirect
+    expected: "200"
   - label: "CIS VirtualServer reports Status: Ok with zero duplicate Ingress host collisions"
-    resource: cis-virtualserver-status
-    expected: "Ok"
+    type: probe
+    resource: /verify/t01/cis-virtualserver-status
+    expected: "200"
 :::

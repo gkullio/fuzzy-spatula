@@ -185,6 +185,7 @@ UNTRUSTED_NAMESPACE="${UNTRUSTED_NAMESPACE:-untrusted-dev}"
 STAGING_NAMESPACE="${STAGING_NAMESPACE:-staging-rag}"
 SHARED_NAMESPACE="${SHARED_NAMESPACE:-rag-shared}"
 LAB_PORT="${LAB_PORT:-3000}"
+VERIFIER_PORT="${VERIFIER_PORT:-9090}"
 
 print_config() {
   local k8s_target="${K8S_USER}@${K8S_HOST}"
@@ -205,6 +206,7 @@ Resolved Lab 5 Deployment Configuration (source: ${CONTEXT_FILE})
   GAIE_VERSION         = ${GAIE_VERSION}
   NAMESPACES           = ${RAG_NAMESPACE}, ${LEGACY_NAMESPACE}, ${UNTRUSTED_NAMESPACE}, ${STAGING_NAMESPACE}, ${SHARED_NAMESPACE}
   LAB_PORT             = ${LAB_PORT}
+  VERIFIER_PORT        = ${VERIFIER_PORT}
   WORK_DIR             = ${WORK_DIR}
 EOF
 }
@@ -1552,7 +1554,24 @@ PYEOF
 # -----------------------------------------------------------------------------
 setup_portal() {
   if [[ "$WITH_PORTAL" == "true" ]]; then
-    log "Phase 9: Installing f5-aw-lab-framework CLI dependencies and starting portal on port ${LAB_PORT}..."
+    log "Phase 9: Starting Lab 5 verification server (port ${VERIFIER_PORT}) and lab portal (port ${LAB_PORT})..."
+    if [[ -f "${SCRIPT_DIR}/lab05-verifier.py" ]]; then
+      if [[ -f "${WORK_DIR}/lab-verifier.pid" ]]; then
+        old_vpid="$(cat "${WORK_DIR}/lab-verifier.pid" 2>/dev/null || true)"
+        [[ -n "$old_vpid" ]] && kill "$old_vpid" 2>/dev/null || true
+      fi
+      pkill -f "lab05-verifier\.py" 2>/dev/null || true
+      export BIGIP_HOST BIGIP_VIP BIGIP_USER BIGIP_PASS BIGIP_PARTITION \
+        RAG_HOST RAG_NAMESPACE NGF_NAMESPACE NIC_NAMESPACE CIS_NAMESPACE \
+        LEGACY_NAMESPACE UNTRUSTED_NAMESPACE STAGING_NAMESPACE SHARED_NAMESPACE \
+        NGF_PATCHED_VERSION VERIFIER_PORT
+      nohup python3 "${SCRIPT_DIR}/lab05-verifier.py" </dev/null > "${WORK_DIR}/lab-verifier.log" 2>&1 &
+      echo $! > "${WORK_DIR}/lab-verifier.pid"
+      ok "Lab 5 verifier started on http://127.0.0.1:${VERIFIER_PORT} (log: ${WORK_DIR}/lab-verifier.log)"
+    else
+      warn "lab05-verifier.py not found at ${SCRIPT_DIR}/lab05-verifier.py — skipping verifier launch."
+    fi
+
     (
       cd "${FRAMEWORK_DIR}"
       if [[ ! -d "${FRAMEWORK_DIR}/cli/node_modules" ]]; then
@@ -1567,7 +1586,7 @@ setup_portal() {
     )
     ok "Lab portal started on http://localhost:${LAB_PORT} (log: ${WORK_DIR}/lab-portal.log)"
   else
-    log "Phase 9: Skipping portal launch (pass --with-portal to auto-start on port ${LAB_PORT})."
+    log "Phase 9: Skipping portal launch (pass --with-portal to auto-start verifier:${VERIFIER_PORT} and portal:${LAB_PORT})."
   fi
 }
 
@@ -1602,7 +1621,8 @@ Seeded Lab State:
 Verify Cluster Pods:
   kubectl get pods -A
 
-Start Lab Portal Manually (if not started with --with-portal):
+Start Lab Verifier & Portal Manually (if not started with --with-portal):
+  nohup python3 "${SCRIPT_DIR}/lab05-verifier.py" > "${WORK_DIR}/lab-verifier.log" 2>&1 &
   cd "${FRAMEWORK_DIR}"
   npm run install:all   # first time only
   node cli/bin/labctl.js serve --no-docker --dir "${LAB_DIR}" --port ${LAB_PORT}

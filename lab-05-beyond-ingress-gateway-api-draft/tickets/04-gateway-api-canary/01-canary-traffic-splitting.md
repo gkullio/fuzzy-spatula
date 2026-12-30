@@ -91,12 +91,15 @@ explanation: "`ResponseHeaderModifier` injects or updates headers on HTTP respon
 title: "Check Your Work — Portable Canary Cutover"
 checks:
   - label: "20 requests with X-Canary: true return rag-api-v2 (100%) and X-Route-Policy header"
-    resource: canary-header-100pct
-    expected: "v2"
+    type: probe
+    resource: /verify/t04/canary-header-100pct
+    expected: "200"
   - label: "100 standard requests distribute ~90% to v1 and ~10% to v2 with zero errors"
-    resource: canary-weighted-90-10
-    expected: "pass"
+    type: probe
+    resource: /verify/t04/canary-weighted-90-10
+    expected: "200"
   - label: "BIG-IP CIS VirtualServer / ExternalLoadBalancer remained unchanged"
-    resource: cis-unchanged
-    expected: "unchanged"
+    type: probe
+    resource: /verify/t04/cis-unchanged
+    expected: "200"
 :::

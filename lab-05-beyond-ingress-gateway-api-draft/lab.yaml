@@ -34,8 +34,9 @@ components:
   - diagram
   - validation
 
-# Default to `none` so Kubernetes/NGF/CIS checks render cleanly out of the box
-# alongside scored :::test blocks. Switch to `bigip` (with host/user/pass)
-# if you want live iControl REST verification against BIG-IP CIS objects.
+# Route :::validation probes to the Jump Host Lab 5 verifier service (lab05-verifier.py)
+# so the Verify / Re-check button runs live Kubernetes, Gateway API, CIS, and curl checks.
 provider:
-  type: none
+  type: nginx
+  config:
+    baseUrl: "http://127.0.0.1:9090"

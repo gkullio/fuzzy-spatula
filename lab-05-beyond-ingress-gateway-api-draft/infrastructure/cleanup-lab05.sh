@@ -148,6 +148,7 @@ UNTRUSTED_NAMESPACE="${UNTRUSTED_NAMESPACE:-untrusted-dev}"
 STAGING_NAMESPACE="${STAGING_NAMESPACE:-staging-rag}"
 SHARED_NAMESPACE="${SHARED_NAMESPACE:-rag-shared}"
 LAB_PORT="${LAB_PORT:-3000}"
+VERIFIER_PORT="${VERIFIER_PORT:-9090}"
 
 if [[ -z "${KUBECONFIG:-}" && -f "${HOME}/.kube/config" ]]; then
   export KUBECONFIG="${HOME}/.kube/config"
@@ -228,6 +229,19 @@ stop_portal() {
     [[ -n "$ss_pids" ]] && kill $ss_pids 2>/dev/null || true
   fi
 
+  # Stop Lab 5 verification server if running
+  if [[ -f "${WORK_DIR}/lab-verifier.pid" ]]; then
+    local vpid
+    vpid="$(cat "${WORK_DIR}/lab-verifier.pid" 2>/dev/null || true)"
+    if [[ -n "$vpid" ]] && kill -0 "$vpid" 2>/dev/null; then
+      kill "$vpid" 2>/dev/null || true
+      sleep 1
+      kill -9 "$vpid" 2>/dev/null || true
+    fi
+    rm -f "${WORK_DIR}/lab-verifier.pid"
+  fi
+  pkill -f "lab05-verifier\.py" 2>/dev/null || true
+
   # Stop systemd/docker guide service if export-udf install.sh was used
   if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files 2>/dev/null | grep -q "beyond-ingress-gateway-api-lab-guide"; then
     $SUDO systemctl disable --now beyond-ingress-gateway-api-lab-guide >/dev/null 2>&1 || true
@@ -244,6 +258,16 @@ start_portal() {
   [[ -f "${FRAMEWORK_DIR}/cli/bin/labctl.js" ]] || die "labctl.js not found at ${FRAMEWORK_DIR}/cli/bin/labctl.js"
 
   mkdir -p "${WORK_DIR}"
+  if [[ -f "${SCRIPT_DIR}/lab05-verifier.py" ]]; then
+    log "Starting Lab 5 verification server on port ${VERIFIER_PORT}..."
+    export BIGIP_HOST BIGIP_VIP BIGIP_USER BIGIP_PASS BIGIP_PARTITION \
+      RAG_HOST RAG_NAMESPACE NGF_NAMESPACE NIC_NAMESPACE CIS_NAMESPACE \
+      LEGACY_NAMESPACE UNTRUSTED_NAMESPACE STAGING_NAMESPACE SHARED_NAMESPACE \
+      VERIFIER_PORT
+    nohup python3 "${SCRIPT_DIR}/lab05-verifier.py" </dev/null > "${WORK_DIR}/lab-verifier.log" 2>&1 &
+    echo $! > "${WORK_DIR}/lab-verifier.pid"
+  fi
+
   log "Starting lab portal on port ${LAB_PORT}..."
   (
     cd "${FRAMEWORK_DIR}"

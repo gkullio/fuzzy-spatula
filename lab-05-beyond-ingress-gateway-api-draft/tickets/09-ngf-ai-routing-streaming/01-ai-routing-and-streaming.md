@@ -91,12 +91,15 @@ explanation: "`UpstreamSettingsPolicy` configures upstream connection reuse (`ke
 title: "Check Your Work — AI Streaming & Inference-Aware Routing"
 checks:
   - label: "SSE stream at /api/v1/stream delivers TTFT < 2s and completes past 65s without 504"
-    resource: sse-stream-unbuffered
-    expected: "pass"
+    type: probe
+    resource: /verify/t09/sse-stream-unbuffered
+    expected: "200"
   - label: "Shared-prefix prompts stick to one X-Inference-Pod and overloaded hot pod receives 0 requests via InferencePool"
-    resource: inferencepool-prefix-hotpod
-    expected: "pass"
+    type: probe
+    resource: /verify/t09/inferencepool-prefix-hotpod
+    expected: "200"
   - label: "InferencePool, ProxySettingsPolicy, and UpstreamSettingsPolicy report Accepted=True under concurrency"
-    resource: ngf-ai-policies-accepted
-    expected: "True"
+    type: probe
+    resource: /verify/t09/ngf-ai-policies-accepted
+    expected: "200"
 :::

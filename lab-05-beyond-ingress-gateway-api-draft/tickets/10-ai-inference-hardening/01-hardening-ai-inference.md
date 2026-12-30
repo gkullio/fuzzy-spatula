@@ -87,12 +87,15 @@ explanation: "True edge/fabric enforcement blocks internal paths externally and 
 title: "Check Your Work — AI Inference Hardening & Load Shedding"
 checks:
   - label: "Valid 2 KB prompt returns HTTP 200 and 2 MB payload returns HTTP 413 with zero model pod log entries"
-    resource: ai-valid-200-oversized-413
-    expected: "200/413"
+    type: probe
+    resource: /verify/t10/ai-valid-200-oversized-413
+    expected: "200"
   - label: "Burst requests trigger 429 via RateLimitPolicy and saturated pool drops batch InferenceObjective (FailClose) while premium returns 200"
-    resource: ai-ratelimit-and-load-shedding
-    expected: "pass"
+    type: probe
+    resource: /verify/t10/ai-ratelimit-and-load-shedding
+    expected: "200"
   - label: "External curl to /v1/models/internal returns 403 or 404"
-    resource: ai-internal-models-blocked
-    expected: "403/404"
+    type: probe
+    resource: /verify/t10/ai-internal-models-blocked
+    expected: "200"
 :::

@@ -90,12 +90,15 @@ explanation: "`BackendTLSPolicy` defines upstream TLS validation (hostname + CA 
 title: "Check Your Work — Zero-Trust & End-to-End TLS"
 checks:
   - label: "External curl to https://{{ bigip_vip }}/admin/reindex returns 403 or 404 (internal access remains 200)"
-    resource: admin-reindex-isolated
-    expected: "403/404"
+    type: probe
+    resource: /verify/t05/admin-reindex-isolated
+    expected: "200"
   - label: "CIS TLSProfile / BIG-IP pool connects to NGF over encrypted HTTPS listener"
-    resource: cis-ngf-reencrypt
-    expected: "https"
+    type: probe
+    resource: /verify/t05/cis-ngf-reencrypt
+    expected: "200"
   - label: "BackendTLSPolicy reports Accepted=True and external /rag/ returns HTTP 200"
-    resource: backend-tls-accepted
-    expected: "True"
+    type: probe
+    resource: /verify/t05/backend-tls-accepted
+    expected: "200"
 :::
