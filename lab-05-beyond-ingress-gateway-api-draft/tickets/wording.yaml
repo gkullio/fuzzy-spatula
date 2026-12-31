@@ -1,18 +1,37 @@
 # =============================================================================
-# Lab 5 Wording & Info Page Configuration (tickets/wording.yaml)
+# Lab 5 Wording & Status Page Configuration (tickets/wording.yaml)
+# =============================================================================
+# This file controls all lab-specific wording across the F5 AppWorld Lab
+# Framework, including:
+#   - Lab title, description, and branding (sidebar, dashboard, provisioning status)
+#   - Navigation & unit terminology ("Ticket" / "Tickets", "scenario" / "scenarios")
+#   - Lab Status / Summary page (/summary)
+#   - Lab Info / Topology / Outcomes Reference page (/info, /lab-info)
+#
+# Note: Static fields in wording.yaml (except sections[].markdown) do not
+# interpolate {{ vars }} from dev-context.yaml; keep component references explicit
+# or note dev-context.yaml / UDF UI overrides where applicable.
 # =============================================================================
 
 lab:
   title: "Beyond Ingress: Kubernetes Traffic with Gateway API, BIG-IP CIS, and NGINX Gateway Fabric"
   description: |
-    Outcome-based Kubernetes traffic engineering across five personas using BIG-IP CIS,
-    NGINX Gateway Fabric (NGF), and NGINX—from Ingress migration and GatewayLink
-    integration to post-Mythos CVE patching and AI RAG routing & security.
+    This outcome-based lab provides hands-on engineering experience bridging perimeter
+    F5 BIG-IP Container Ingress Services (CIS) with in-cluster Kubernetes Gateway API,
+    NGINX Gateway Fabric (NGF), and GAIE AI inference routing. Across 10 persona-driven
+    tickets (30 goals), participants operate a three-plane UDF environment to:
+
+            Untangle legacy Ingress sprawl and migrate to role-separated Gateway API ownership
+            Bridge BIG-IP CIS and NGF via GatewayLink with preserved client IPs and zero-downtime canaries
+            Enforce zero-trust end-to-end TLS, post-Mythos CVE rolling upgrades, and GitOps policy guardrails
+            Optimize SSE token streaming, GAIE InferencePool routing, and AI inference load shedding
 
 branding:
   org_name: "F5 AppWorld 2027"
   student_role: "Kubernetes & App Delivery Engineer"
   dashboard_subtitle: "10 multi-goal, persona-driven engineering tickets (30 goals · 90 min execution)."
+  provisioning_message: "Provisioning your lab environment…"
+  provisioning_status_prefix: "status:"
 
 navigation:
   dashboard_label: "Dashboard"
@@ -23,61 +42,176 @@ navigation:
   exercise_singular: "scenario"
   exercise_plural: "scenarios"
 
+status_labels:
+  available: "available"
+  in_progress: "in_progress"
+  completed: "completed"
+  awarded: "awarded"
+  pending: "pending"
+
+dashboard:
+  minutes_unit: "min"
+  done_label: "done"
+  start_button: "Start Ticket"
+  continue_button: "Continue"
+  review_button: "Review"
+
+module_pages:
+  key_learnings_title: "Key Learnings"
+  exercises_title: "Scenarios"
+  points_unit: "pts"
+  start_button: "Start Ticket"
+  starting_button: "Starting..."
+  continue_button: "Continue Scenario"
+  remaining_label: "remaining"
+  results_button: "View Results"
+  complete_tab_suffix: "Complete"
+  complete_badge: "Ticket Complete"
+  in_progress_badge: "In Progress"
+  points_earned_label: "Points Earned"
+  exercise_results_title: "Scenario Results"
+  next_button: "Next Ticket"
+  summary_button: "View Summary"
+  back_button: "Back to Dashboard"
+
+exercise_page:
+  previous_button: "Previous"
+  next_button: "Next"
+  module_summary_button: "Ticket Summary"
+  default_validation_title: "Outcome Verification & Live Checks"
+
+# -----------------------------------------------------------------------------
+# Lab Status / Score Summary Page (/summary)
+# -----------------------------------------------------------------------------
+summary:
+  tab_title: "Summary"
+  page_title: "Lab Summary"
+  points_unit: "pts"
+  bonus_badge: "Bonus"
+  bonus_title: "Lab Completion Bonus"
+  bonus_awarded_status: "awarded"
+  bonus_pending_status: "pending"
+  back_button: "Back to Dashboard"
+
+# -----------------------------------------------------------------------------
+# Lab Info / Environment Status, Topology & Outcomes Reference (/info, /lab-info)
+# -----------------------------------------------------------------------------
 lab_info:
   tab_title: "Lab Info"
   page_title: "Lab Info & Architecture Reference"
   subtitle: "AppWorld 2027 — Lab 5: Beyond Ingress (BIG-IP CIS · NGINX Gateway Fabric · NGINX)"
   dashboard_button: "Go to Dashboard"
   summary_button: "View Summary"
+
   banner:
     severity: "info"
     badge: "OUTCOME-BASED"
-    source: "Lab Rules & Scoring"
+    source: "Browser & Jump Host Workflow"
     paragraphs:
-      - "Each ticket places you in a specific engineering persona (Network, DevOps, SecOps, DevSecOps, or AI Engineer) with 3 concrete goals."
-      - "Instructions avoid click-by-click spoilers. Use cluster telemetry, kubectl, curl, and architectural reasoning—or unlock Hint 1 (-2 pts) and Hint 2 (-3 pts) if needed."
+      - "All work for this lab is performed from your browser-based Lab Guide and the UDF Jump Host shell. No local workstation installation is required."
+      - "Each ticket places you in an engineering persona (Network, DevOps, SecOps, DevSecOps, or AI Engineer) with 3 verifiable Mission Goals rather than click-by-click spoilers. Use cluster telemetry, kubectl, helm, curl, and architectural reasoning—or unlock Hint 1 (-2 pts) and Hint 2 (-3 pts) if needed."
+
   sections:
     - id: overview
-      title: "Lab Overview & Delivery Phases"
-      lead: "You are supporting the launch of an AI-powered RAG application across four progressive engineering phases:"
+      title: "Overview"
+      lead: "You are supporting the production launch and hardening of an AI-powered Retrieval-Augmented Generation (RAG) platform across four progressive engineering phases:"
       bullets:
-        - "<strong>Phase 1 (Tickets 01–02):</strong> Untangle Ingress sprawl at the BIG-IP CIS edge and establish role-separated Gateway API ownership with NGF."
-        - "<strong>Phase 2 (Tickets 03–04):</strong> Bridge BIG-IP CIS and NGF via GatewayLink and execute portable zero-downtime canary cutovers."
-        - "<strong>Phase 3 (Tickets 05–08):</strong> Enforce zero-trust end-to-end TLS, rapid post-Mythos NGINX/NGF CVE patching, rate limiting, and GitOps guardrails."
-        - "<strong>Phase 4 (Tickets 09–10):</strong> Optimize SSE LLM streaming, route via GAIE InferencePool + Endpoint Picker, and harden AI inference with rate limits and priority load shedding."
-    # - id: components
-    #   title: "Lab Environment Components"
-    #   components_table:
-    #     headers:
-    #       - "Component"
-    #       - "Endpoint / IP"
-    #       - "Access / Role"
-    #       - "Notes"
-    #     rows:
-    #       - name: "BIG-IP Management & VIP"
-    #         ip: "{{ bigip_host }} / {{ bigip_vip }}"
-    #         credentials: "{{ bigip_user }} / (see UDF)"
-    #         notes: "Perimeter ADC managed declaratively by BIG-IP CIS"
-    #       - name: "Kubernetes Jump Host"
-    #         ip: "Local SSH / Web Shell"
-    #         credentials: "kubectl + helm preconfigured"
-    #         notes: "Manages namespaces {{ ngf_namespace }} and {{ rag_namespace }}"
-    #       - name: "NGINX Gateway Fabric (NGF)"
-    #         ip: "Namespace: {{ ngf_namespace }}"
-    #         credentials: "GatewayClass: nginx"
-    #         notes: "In-cluster Gateway API control plane & NGINX data plane"
-    #       - name: "AI RAG Application"
-    #         ip: "https://{{ rag_host }}"
-    #         credentials: "Namespace: {{ rag_namespace }}"
-    #         notes: "rag-web, rag-api (v1/v2), vector-svc, and GAIE InferencePool (vllm-qwen3-32b + EPP)"
+        - "<strong>Phase 1 &ndash; Foundation &amp; Role Separation (Tickets 01&ndash;02):</strong> Eliminate conflicting legacy <code>Ingress</code> resources at the BIG-IP CIS edge, fix misaligned health monitors and <code>poolMemberType</code> settings, enforce edge TLS redirects, and establish namespace-isolated Gateway API ownership with NGINX Gateway Fabric (NGF)."
+        - "<strong>Phase 2 &ndash; Edge-to-Cluster Bridging &amp; Canaries (Tickets 03&ndash;04):</strong> Connect BIG-IP CIS directly to NGF data-plane pods via GatewayLink (<code>ExternalLoadBalancer</code>), preserve true client IPs with <code>NginxProxy</code> + Proxy Protocol, and execute deterministic + weighted 90/10 canary cutovers without touching BIG-IP."
+        - "<strong>Phase 3 &ndash; Zero-Trust Security, CVE Patching &amp; GitOps (Tickets 05&ndash;08):</strong> Isolate internal admin paths, enforce BIG-IP-to-NGF TLS re-encryption and <code>BackendTLSPolicy</code> CA verification, execute a zero-downtime post-Mythos NGF rolling upgrade under live load, block scrapers/bursts, and remediate a broken GitOps PR with <code>ReferenceGrant</code> and policy-as-code guardrails."
+        - "<strong>Phase 4 &ndash; AI Inference Routing &amp; Hardening (Tickets 09&ndash;10):</strong> Eliminate SSE token-streaming timeouts with <code>ProxySettingsPolicy</code>, replace round-robin routing with GAIE <code>InferencePool</code> + Endpoint Picker (EPP) + <code>UpstreamSettingsPolicy</code> keepalives, enforce <code>ClientSettingsPolicy</code> payload caps, and protect premium inference traffic via <code>InferenceObjective</code> priority and <code>FailClose</code> load shedding."
+      secondary_lead: "The three-plane lab environment consists of the following:"
+      secondary_bullets:
+        - "<strong>Perimeter Plane &ndash; F5 BIG-IP VE:</strong> Declarative L4/L7 ADC managed via AS3 and F5 BIG-IP CIS (<code>VirtualServer</code>, <code>TLSProfile</code>, and GatewayLink <code>IngressLink</code>)."
+        - "<strong>In-Cluster Plane &ndash; Kubernetes (k3s):</strong> Hosts BIG-IP CIS, legacy NGINX Ingress Controller (<code>nginx-legacy</code>), NGINX Gateway Fabric (<code>nginx-gateway</code>), RAG microservices, and GAIE <code>InferencePool</code> + vLLM simulator pods."
+        - "<strong>Operations &amp; Verification Plane &ndash; Ubuntu Jump Host:</strong> Provides <code>kubectl</code>, <code>helm</code>, <code>curl</code>, GitOps policy fixtures, CVE/load scripts, this Lab Guide portal, and the live <code>lab05-verifier.py</code> check service."
 
-    # Active Lab Environment Components section (markdown renders table + {{ vars }})
+    - id: topology
+      title: "Lab Topology"
+      lead: "The following infrastructure nodes are deployed in your UDF blueprint:"
+      bullets:
+        - "<strong>1 &times; F5 BIG-IP VE</strong> &mdash; Perimeter ADC hosting the external VIP and <code>k8s</code> AS3 partition"
+        - "<strong>1 &times; Ubuntu App / K8s Host (<code>App-Backend</code>)</strong> &mdash; Single-node <code>k3s</code> cluster hosting CIS, legacy NIC, NGF, and all RAG/GAIE namespaces"
+        - "<strong>1 &times; Ubuntu Jump Host / Lab Runner (<code>k3s-jumphost</code>)</strong> &mdash; Student CLI workspace, Lab Guide portal, and live outcome verification service"
+
     - id: components
-      title: "Lab Environment Components"
-      markdown: |
-        | Component | Endpoint / IP | Access / Role | Notes |
-        |---|---|---|---|
-        | **BIG-IP Management & VIP** | `{{ bigip_host }}` / `{{ bigip_vip }}` | `{{ bigip_user }}` / *(see UDF)* | Perimeter ADC managed declaratively by BIG-IP CIS |
-        | **Kubernetes Jump Host** | Local SSH / Web Shell | `kubectl` + `helm` preconfigured | Manages namespaces `{{ ngf_namespace }}` and `{{ rag_namespace }}` |
-        | **NGINX Gateway Fabric (NGF)** | Namespace: `{{ ngf_namespace }}` | `GatewayClass: nginx` | In-cluster Gateway API control plane & NGINX data plane |
-        | **AI RAG Application** | `https://{{ rag_host }}` | Namespace: `{{ rag_namespace }}` | `rag-web`, `rag-api` (`v1`/`v2`), `vector-svc`, and GAIE InferencePool (`vllm-qwen3-32b` + EPP) |
+      title: "Lab Components"
+      lead: "The following table lists the default endpoints, namespaces, and access details for all lab components (check UDF <strong>DOCUMENTATION</strong> or <code>dev-context.yaml</code> if customized):"
+      table:
+        headers:
+          - "Component"
+          - "VLAN/IP Address(es)"
+          - "Credentials"
+        rows:
+          - component: "F5 BIG-IP VE"
+            addresses:
+              - "<strong>Management:</strong> <code>10.1.1.4</code>"
+              - "<strong>External VIP:</strong> <code>10.1.20.50</code> (<code>rag.appworld.example</code>)"
+              - "<strong>Partition:</strong> <code>k8s</code>"
+            credentials: "<em>(Retrieve from UDF UI / <code>dev-context.yaml</code>)</em>"
+          - component: "Ubuntu Jump Host (k3s-jumphost)"
+            addresses:
+              - "<strong>Access:</strong> UDF Web Shell / SSH"
+              - "<strong>Lab Portal:</strong> <code>http://localhost:3000</code> (or <code>:8889</code>)"
+              - "<strong>Verifier API:</strong> <code>http://127.0.0.1:9090</code>"
+            credentials: "<code>kubectl</code> + <code>helm</code> preconfigured (<code>~/.kube/config</code>)"
+          - component: "Ubuntu App / K8s Host (App-Backend)"
+            addresses:
+              - "<strong>Management:</strong> <code>10.1.1.6</code>"
+              - "<strong>Data-plane (ens6):</strong> <code>10.1.10.100/24</code>"
+            credentials: "<em>(Retrieve from UDF UI / <code>dev-context.yaml</code>)</em>"
+          - component: "F5 BIG-IP CIS"
+            addresses:
+              - "<strong>Namespace:</strong> <code>cis-system</code>"
+              - "<strong>Release:</strong> <code>f5-bigip-ctlr v2.20.0</code>"
+            credentials: "<code>--custom-resource-mode=true</code> (<code>nodeport</code>)"
+          - component: "Legacy NGINX Ingress Controller"
+            addresses:
+              - "<strong>Namespace:</strong> <code>nginx-ingress</code>"
+              - "<strong>Health Probe:</strong> <code>/nginx-ready</code> on port <code>8081</code>"
+            credentials: "<code>IngressClass: nginx-legacy</code> (Tickets 01&ndash;02)"
+          - component: "NGINX Gateway Fabric (NGF)"
+            addresses:
+              - "<strong>Namespace:</strong> <code>nginx-gateway</code>"
+              - "<strong>Versions:</strong> <code>v2.8.0</code> &rarr; <code>v2.9.1+</code> (Ticket 06)"
+            credentials: "<code>GatewayClass: nginx</code>"
+          - component: "AI RAG &amp; GAIE Workloads"
+            addresses:
+              - "<strong>External Host:</strong> <code>https://rag.appworld.example</code>"
+              - "<strong>Namespaces:</strong> <code>rag-app</code>, <code>legacy-web</code>, <code>untrusted-dev</code>, <code>staging-rag</code>, <code>rag-shared</code>"
+            credentials: "<code>rag-web</code>, <code>rag-api</code> (v1/v2), <code>rag-backend</code>, <code>rag-stream</code>, <code>vector-svc</code>, <code>vllm-qwen3-32b</code> + EPP"
+
+    - id: outcomes
+      title: "Ticket Outcomes &amp; Learning Objectives"
+      lead: "<strong>By completing all 10 tickets, you will verify the following real-world engineering outcomes:</strong>"
+      bullets:
+        - "<strong>Ticket 01 &ndash; Untangling Ingress Sprawl (Network Engineer, 9 min):</strong> Remove conflicting <code>legacy-web</code> Ingress ownership, repair CIS <code>VirtualServer</code> port/monitor/<code>poolMemberType</code> alignment, and enforce edge HTTPS + redirect via <code>TLSProfile</code>."
+        - "<strong>Ticket 02 &ndash; Gateway API Ownership (DevOps Engineer, 9 min):</strong> Stand up an NGF <code>Gateway</code> with label-based namespace isolation (<code>gateway-access: approved</code>), migrate <code>rag-web</code> to an <code>HTTPRoute</code>, retire the legacy Ingress, and confirm unapproved routes fail with <code>NotAllowedByListeners</code>."
+        - "<strong>Ticket 03 &ndash; CIS &amp; NGF GatewayLink (Network Engineer, 9 min):</strong> Decouple BIG-IP from app-pod churn using NGF <code>ExternalLoadBalancer</code>, align <code>NginxProxy</code> <code>/nginx-ready</code> probes and <code>ProxyProtocol</code> client-IP rewriting, and verify preserved <code>Host</code> and client IP at <code>/rag/whoami</code>."
+        - "<strong>Ticket 04 &ndash; Gateway API Canary Cutover (DevOps Engineer, 9 min):</strong> Order deterministic <code>X-Canary: true</code> header matching ahead of a 90/10 weighted <code>v1</code>/<code>v2</code> traffic split with <code>ResponseHeaderModifier</code> telemetry and zero CIS changes."
+        - "<strong>Ticket 05 &ndash; Zero-Trust &amp; End-to-End TLS (SecOps Engineer, 9 min):</strong> Remove <code>/admin/reindex</code> from external routes, enable BIG-IP-to-NGF TLS re-encryption, and validate upstream pod identity using <code>BackendTLSPolicy</code> and <code>rag-backend-ca</code>."
+        - "<strong>Ticket 06 &ndash; Post-Mythos CVE Remediation (DevSecOps Engineer, 9 min):</strong> Audit vulnerable NGF/NGINX images, harden replicas (&ge; 2), <code>PodDisruptionBudget</code>, and drain timing (&gt; 5s probe interval), and perform a zero-5xx rolling upgrade blocking the CVE probe."
+        - "<strong>Ticket 07 &ndash; Scraper &amp; Burst Mitigation (SecOps Engineer, 8 min):</strong> Reject <code>rag-scraper/1.0</code> requests (<code>403</code>) via <code>SnippetsFilter</code> and enforce route-scoped <code>RateLimitPolicy</code> (<code>429</code>) keyed on <code>$binary_remote_addr</code> without impacting <code>/rag/</code> assets."
+        - "<strong>Ticket 08 &ndash; GitOps Policy Guardrails (DevSecOps Engineer, 8 min):</strong> Remediate PR #418 defects (wildcard hostnames, invalid <code>GatewayClass</code>, unencrypted listener overrides), create a scoped <code>ReferenceGrant</code> in <code>rag-shared</code>, and verify policy-as-code checks pass."
+        - "<strong>Ticket 09 &ndash; AI Routing &amp; Streaming (AI Engineer, 10 min):</strong> Fix 60s SSE timeouts on <code>/api/v1/stream</code> with <code>ProxySettingsPolicy</code>, route <code>/v1/completions</code> via GAIE <code>InferencePool</code> + EPP instead of round-robin, and pool connections with <code>UpstreamSettingsPolicy</code>."
+        - "<strong>Ticket 10 &ndash; AI Inference Hardening (AI Engineer, 10 min):</strong> Reject oversized prompts (<code>413</code>) via <code>ClientSettingsPolicy</code>, enforce rate limits (<code>429</code>) alongside <code>InferenceObjective</code> priorities (<code>premium</code> vs <code>batch</code>) and <code>FailClose</code> shedding, and block external access to <code>/v1/models/internal</code>."
+      alert:
+        severity: "info"
+        badge: "SCORING"
+        source: "Points, Hints &amp; Live Outcome Verification"
+        paragraphs:
+          - "<strong>310 Maximum Points:</strong> 10 tickets &times; 30 points (3 scored checks per ticket at 10 pts each) plus a +10 completion bonus when all 10 tickets are completed. Wrong attempts cost 0 points; Hint 1 deducts 2 pts (8 pts max) and Hint 2 deducts 3 pts (5 pts max cumulative)."
+          - "<strong>Live Verify Checks:</strong> Each ticket's <em>Outcome Verification &amp; Live Checks</em> panel runs live cluster, Gateway API, BIG-IP, and HTTP probes via <code>lab05-verifier.py</code> (port <code>9090</code>) so you can validate every Mission Goal before moving to the next ticket."
+
+    - id: access
+      title: "Connecting to the Lab Environment"
+      paragraphs:
+        - "Once your UDF deployment finishes provisioning, open the Jump Host Web Shell (or SSH session) from UDF and verify cluster connectivity with <code>kubectl get nodes</code> and <code>kubectl get pods -A</code>."
+        - "Work through Tickets 01&ndash;10 in order, as later scenarios build progressively on the Gateway API, GatewayLink, TLS, and NGF configuration established in earlier tickets."
+      alert:
+        severity: "warning"
+        badge: "ATTENTION"
+        source: "Credentials, Keys &amp; Sequential Lab State"
+        paragraphs:
+          - "NGINX Plus licensing artifacts (<code>nginx-repo.crt</code>, <code>nginx-repo.key</code>, <code>nginx-repo.jwt</code>) and device credentials are managed outside versioned YAML—never commit or share private keys or tokens."
+          - "Do not leave Ticket 01's legacy CIS <code>VirtualServer</code> (<code>rag-legacy-vs</code>) active alongside Ticket 03's NGF <code>ExternalLoadBalancer</code> on the same VIP/port; follow Ticket 03's cleanup steps to avoid duplicate VIP ownership in CIS."
